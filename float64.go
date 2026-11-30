@@ -16,6 +16,9 @@ func newFloat64Value(val float64, p *float64) *float64Value {
 func (f *float64Value) Set(s string) error {
 	v, err := strconv.ParseFloat(s, 64)
 	if err != nil {
+		if errors.Is(err, strconv.ErrRange) {
+			return strconv.ErrRange
+		}
 		return errors.New("must be a number")
 	}
 	*f = float64Value(v)

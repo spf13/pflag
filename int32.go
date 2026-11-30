@@ -16,6 +16,9 @@ func newInt32Value(val int32, p *int32) *int32Value {
 func (i *int32Value) Set(s string) error {
 	v, err := strconv.ParseInt(s, 0, 32)
 	if err != nil {
+		if errors.Is(err, strconv.ErrRange) {
+			return strconv.ErrRange
+		}
 		return errors.New("must be an integer")
 	}
 	*i = int32Value(v)

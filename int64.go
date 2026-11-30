@@ -16,6 +16,9 @@ func newInt64Value(val int64, p *int64) *int64Value {
 func (i *int64Value) Set(s string) error {
 	v, err := strconv.ParseInt(s, 0, 64)
 	if err != nil {
+		if errors.Is(err, strconv.ErrRange) {
+			return strconv.ErrRange
+		}
 		return errors.New("must be an integer")
 	}
 	*i = int64Value(v)

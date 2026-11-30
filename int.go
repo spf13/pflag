@@ -16,6 +16,9 @@ func newIntValue(val int, p *int) *intValue {
 func (i *intValue) Set(s string) error {
 	v, err := strconv.ParseInt(s, 0, 0)
 	if err != nil {
+		if errors.Is(err, strconv.ErrRange) {
+			return strconv.ErrRange
+		}
 		return errors.New("must be an integer")
 	}
 	*i = intValue(v)

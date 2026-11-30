@@ -16,6 +16,9 @@ func newUint32Value(val uint32, p *uint32) *uint32Value {
 func (i *uint32Value) Set(s string) error {
 	v, err := strconv.ParseUint(s, 0, 32)
 	if err != nil {
+		if errors.Is(err, strconv.ErrRange) {
+			return strconv.ErrRange
+		}
 		return errors.New("must be a non-negative integer")
 	}
 	*i = uint32Value(v)

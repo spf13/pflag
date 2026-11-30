@@ -16,6 +16,9 @@ func newUintValue(val uint, p *uint) *uintValue {
 func (i *uintValue) Set(s string) error {
 	v, err := strconv.ParseUint(s, 0, 0)
 	if err != nil {
+		if errors.Is(err, strconv.ErrRange) {
+			return strconv.ErrRange
+		}
 		return errors.New("must be a non-negative integer")
 	}
 	*i = uintValue(v)

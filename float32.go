@@ -16,6 +16,9 @@ func newFloat32Value(val float32, p *float32) *float32Value {
 func (f *float32Value) Set(s string) error {
 	v, err := strconv.ParseFloat(s, 32)
 	if err != nil {
+		if errors.Is(err, strconv.ErrRange) {
+			return strconv.ErrRange
+		}
 		return errors.New("must be a number")
 	}
 	*f = float32Value(v)

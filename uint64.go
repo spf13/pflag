@@ -16,6 +16,9 @@ func newUint64Value(val uint64, p *uint64) *uint64Value {
 func (i *uint64Value) Set(s string) error {
 	v, err := strconv.ParseUint(s, 0, 64)
 	if err != nil {
+		if errors.Is(err, strconv.ErrRange) {
+			return strconv.ErrRange
+		}
 		return errors.New("must be a non-negative integer")
 	}
 	*i = uint64Value(v)
