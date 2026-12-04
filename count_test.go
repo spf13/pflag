@@ -2,6 +2,7 @@ package pflag
 
 import (
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -52,6 +53,24 @@ func TestCount(t *testing.T) {
 				t.Errorf("expected %d, got %d", tc.expected, c)
 			}
 		}
+	}
+}
+
+func TestCountShorthandKeepsPositionalArgs(t *testing.T) {
+	for _, args := range [][]string{{"-v", "notes.txt"}, {"-vv", "notes.txt"}, {"-v", "2026"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			var count int
+			f := setUpCount(&count)
+			if err := f.Parse(args); err != nil {
+				t.Fatalf("Parse error: %v", err)
+			}
+			if got := f.Args(); len(got) != 1 || got[0] != args[1] {
+				t.Errorf("args = %q, want [%q]", got, args[1])
+			}
+			if want := len(args[0]) - 1; count != want {
+				t.Errorf("count = %d, want %d", count, want)
+			}
+		})
 	}
 }
 
