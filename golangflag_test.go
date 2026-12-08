@@ -179,3 +179,23 @@ func TestCopyToGoFlagSetPreservesCurrentStringValue(t *testing.T) {
 		})
 	}
 }
+
+// Imported Go bool shorthands must not consume the following argument
+// (same behavior as v1.1.0).
+func TestGoflagBoolShorthandDoesNotConsumeNextArg(t *testing.T) {
+	gfs := goflag.NewFlagSet("test", goflag.ContinueOnError)
+	gfs.Bool("b", false, "bool")
+
+	f := NewFlagSet("test", ContinueOnError)
+	f.AddGoFlagSet(gfs)
+
+	if err := f.Parse([]string{"-b", "file"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := f.GetBool("b"); err != nil || !got {
+		t.Fatalf("GetBool(b) = %v, %v; want true, nil", got, err)
+	}
+	if got := f.Args(); len(got) != 1 || got[0] != "file" {
+		t.Fatalf("Args() = %q, want [file]", got)
+	}
+}
