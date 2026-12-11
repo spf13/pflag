@@ -884,6 +884,8 @@ func TestChangedHelper(t *testing.T) {
 	f.Bool("settrue", true, "true to true")
 	f.Bool("setfalse", false, "false to false")
 	f.Bool("unchanged", false, "unchanged bool")
+	f.Bool("via-set", false, "set through the FlagSet")
+	f.Bool("via-value", false, "set directly on the Value")
 
 	args := []string{"--changed", "--settrue", "--setfalse=false"}
 	if err := f.Parse(args); err != nil {
@@ -903,6 +905,19 @@ func TestChangedHelper(t *testing.T) {
 	}
 	if f.Changed("invalid") {
 		t.Errorf("--invalid was changed!")
+	}
+	if err := f.Set("via-set", "false"); err != nil {
+		t.Fatal(err)
+	}
+	if !f.Changed("via-set") || !f.Lookup("via-set").Changed {
+		t.Error("FlagSet.Set to the default value did not mark the flag as changed")
+	}
+	valueFlag := f.Lookup("via-value")
+	if err := valueFlag.Value.Set("true"); err != nil {
+		t.Fatal(err)
+	}
+	if f.Changed("via-value") || valueFlag.Changed {
+		t.Error("a direct Value.Set call marked the flag as changed")
 	}
 	if f.ArgsLenAtDash() != -1 {
 		t.Errorf("Expected argsLenAtDash: %d but got %d", -1, f.ArgsLenAtDash())
