@@ -878,6 +878,24 @@ func TestParseRepeated(t *testing.T) {
 	})
 }
 
+func TestParseResetsArgsLenAtDash(t *testing.T) {
+	fs := NewFlagSet("test repeated dash", ContinueOnError)
+
+	if err := fs.Parse([]string{"before", "--", "after"}); err != nil {
+		t.Fatal("expected no error, got ", err)
+	}
+	if got := fs.ArgsLenAtDash(); got != 1 {
+		t.Fatalf("expected argsLenAtDash 1, got %d", got)
+	}
+
+	if err := fs.Parse([]string{"no-dash"}); err != nil {
+		t.Fatal("expected no error, got ", err)
+	}
+	if got := fs.ArgsLenAtDash(); got != -1 {
+		t.Fatalf("expected argsLenAtDash -1 after re-parse without dash, got %d", got)
+	}
+}
+
 func TestChangedHelper(t *testing.T) {
 	f := NewFlagSet("changedtest", ContinueOnError)
 	f.Bool("changed", false, "changed bool")
