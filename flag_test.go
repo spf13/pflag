@@ -1612,6 +1612,38 @@ func TestPrintDefaultsCustomIsBoolFlagOmitsDefault(t *testing.T) {
 	}
 }
 
+func TestPrintDefaultsOmitsZeroSliceAndMapDefaults(t *testing.T) {
+	fs := NewFlagSet("print defaults zero slice and map", ContinueOnError)
+	fs.BoolSlice("bools", nil, "bool slice")
+	fs.DurationSlice("durations", nil, "duration slice")
+	fs.Float32Slice("float32s", nil, "float32 slice")
+	fs.Float64Slice("float64s", nil, "float64 slice")
+	fs.Int32Slice("int32s", nil, "int32 slice")
+	fs.Int64Slice("int64s", nil, "int64 slice")
+	fs.UintSlice("uints", nil, "uint slice")
+	fs.IPSlice("ips", nil, "IP slice")
+	fs.IPNetSlice("ipnets", nil, "IPNet slice")
+	fs.StringToString("string-to-string", nil, "string to string map")
+	fs.StringToInt("string-to-int", nil, "string to int map")
+	fs.StringToInt64("string-to-int64", nil, "string to int64 map")
+
+	got := fs.FlagUsages()
+	if strings.Contains(got, "(default [])") {
+		t.Errorf("expected zero slice and map defaults to be omitted, got:\n%s", got)
+	}
+
+	// Non-empty defaults must still be shown.
+	fs.BoolSlice("nonempty-bools", []bool{true}, "bool slice with default")
+	fs.StringToString("nonempty-map", map[string]string{"a": "b"}, "map with default")
+	got = fs.FlagUsages()
+	if !strings.Contains(got, "(default [true])") {
+		t.Errorf("expected non-empty bool slice default to be shown, got:\n%s", got)
+	}
+	if !strings.Contains(got, "(default [a=b])") {
+		t.Errorf("expected non-empty map default to be shown, got:\n%s", got)
+	}
+}
+
 func TestVisitAllFlagOrder(t *testing.T) {
 	fs := NewFlagSet("TestVisitAllFlagOrder", ContinueOnError)
 	fs.SortFlags = false
