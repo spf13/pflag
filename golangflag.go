@@ -126,6 +126,9 @@ func (f *FlagSet) CopyToGoFlagSet(newSet *goflag.FlagSet) {
 		}
 
 		switch value := flag.Value.(type) {
+		case *flagValueWrapper:
+			// Go checks the original value for optional interfaces such as flag.Getter and IsBoolFlag.
+			newSet.Var(value.inner, flag.Name, usage)
 		case *stringValue:
 			newSet.StringVar((*string)(value), flag.Name, *(*string)(value), usage)
 		case *intValue:
