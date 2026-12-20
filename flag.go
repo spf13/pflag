@@ -795,7 +795,9 @@ func (f *FlagSet) FlagUsagesWrapped(cols int) string {
 
 		varname, usage := UnquoteUsage(flag)
 		if isNoOptBoolValue(flag.Value) && flag.Value.Type() == "bool" {
-			line += "[=true|false]"
+			if flag.DefValue == "true" {
+				line += "[=false]"
+			}
 		} else if varname != "" {
 			line += " " + varname
 		}
