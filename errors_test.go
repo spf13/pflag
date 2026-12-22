@@ -48,13 +48,13 @@ func TestInvalidValueError(t *testing.T) {
 	}
 
 	if err.GetFlag() == nil {
-		t.Error("Expected GetSpecifiedName to return its flag field, but got nil")
+		t.Error("Expected GetFlag to return its flag field, but got nil")
 	}
 	if err.GetValue() != "foo" {
 		t.Errorf("Expected GetValue to return %q, got %q", "foo", err.GetValue())
 	}
-	if actual := err.Unwrap(); actual != expectedCause { //nolint:errorlint // not using errors.Is for compatibility with go1.12
-		t.Errorf("Expected Unwrwap to return %q, got %q", expectedCause, actual)
+	if !errors.Is(err, expectedCause) {
+		t.Errorf("Expected error to wrap %q, got %v", expectedCause, err)
 	}
 }
 
