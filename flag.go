@@ -627,7 +627,10 @@ func (f *Flag) defaultIsZeroValue() bool {
 		return f.DefValue == ""
 	case *ipValue, *ipMaskValue, *ipNetValue:
 		return f.DefValue == "<nil>"
-	case *intSliceValue, *stringSliceValue, *stringArrayValue:
+	case *boolSliceValue, *durationSliceValue, *float32SliceValue, *float64SliceValue,
+		*intSliceValue, *int32SliceValue, *int64SliceValue, *uintSliceValue,
+		*ipSliceValue, *ipNetSliceValue, *stringSliceValue, *stringArrayValue,
+		*stringToStringValue, *stringToIntValue, *stringToInt64Value:
 		return f.DefValue == "[]"
 	default:
 		switch f.DefValue {
