@@ -199,3 +199,30 @@ func TestGoflagBoolShorthandDoesNotConsumeNextArg(t *testing.T) {
 		t.Fatalf("Args() = %q, want [file]", got)
 	}
 }
+
+func TestCopyToGoFlagSetRestoresImportedValues(t *testing.T) {
+	source := goflag.NewFlagSet("source", goflag.ContinueOnError)
+	verbose := source.Bool("verbose", false, "show details")
+	count := source.Int("count", 1, "number of copies")
+	flags := NewFlagSet("bridge", ContinueOnError)
+	flags.AddGoFlagSet(source)
+	dest := goflag.NewFlagSet("destination", goflag.ContinueOnError)
+	flags.CopyToGoFlagSet(dest)
+
+	getter, ok := dest.Lookup("count").Value.(goflag.Getter)
+	if !ok {
+		t.Error("copied integer flag lost its flag.Getter")
+	}
+	if err := dest.Parse([]string{"-count=3", "-verbose", "file.txt"}); err != nil {
+		t.Fatal(err)
+	}
+	if !*verbose || *count != 3 {
+		t.Fatalf("source values = %v, %d, want true, 3", *verbose, *count)
+	}
+	if ok && getter.Get() != 3 {
+		t.Errorf("copied count = %v, want 3", getter.Get())
+	}
+	if got := dest.Args(); len(got) != 1 || got[0] != "file.txt" {
+		t.Errorf("Args() = %q, want [file.txt]", got)
+	}
+}
