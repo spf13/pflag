@@ -1210,7 +1210,7 @@ func TestOutput(t *testing.T) {
 func TestChangingArgs(t *testing.T) {
 	ResetForTesting(func() { t.Fatal("bad parse") })
 	oldArgs := os.Args
-	defer func() { os.Args = oldArgs }()
+	t.Cleanup(func() { os.Args = oldArgs })
 	os.Args = []string{"cmd", "--before", "subcmd"}
 	before := Bool("before", false, "")
 	if err := GetCommandLine().Parse(os.Args[1:]); err != nil {
