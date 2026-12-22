@@ -52,6 +52,19 @@ func (d *timeValue) String() string {
 	if d.Time.IsZero() {
 		return ""
 	}
+	// Format with one of the accepted formats so that the result can be
+	// parsed back by Set. Prefer the first format that round-trips
+	// exactly, so a date-only format is not used for a value that also
+	// carries a time of day.
+	for _, f := range d.formats {
+		s := d.Time.Format(f)
+		if v, err := time.Parse(f, s); err == nil && v.Equal(*d.Time) {
+			return s
+		}
+	}
+	if len(d.formats) > 0 {
+		return d.Time.Format(d.formats[0])
+	}
 	return d.Time.Format(time.RFC3339Nano)
 }
 
