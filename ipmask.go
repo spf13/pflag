@@ -60,21 +60,22 @@ func ParseIPv4Mask(s string) net.IPMask {
 	return net.IPv4Mask(mask[0], mask[1], mask[2], mask[3])
 }
 
-func parseIPv4Mask(sval string) (interface{}, error) {
+// GetIPv4Mask returns the net.IPMask value of a flag with the given name.
+func (f *FlagSet) GetIPv4Mask(name string) (net.IPMask, error) {
+	val, err := f.getFlagType(name, "ipMask", nil)
+	if err != nil {
+		return nil, err
+	}
+	// A nil default has no IPv4 representation to parse.
+	if mask, ok := val.(*ipMaskValue); ok && *mask == nil {
+		return nil, nil
+	}
+	sval := val.(Value).String()
 	mask := ParseIPv4Mask(sval)
 	if mask == nil {
 		return nil, fmt.Errorf("unable to parse %s as net.IPMask", sval)
 	}
 	return mask, nil
-}
-
-// GetIPv4Mask return the net.IPv4Mask value of a flag with the given name
-func (f *FlagSet) GetIPv4Mask(name string) (net.IPMask, error) {
-	val, err := f.getFlagType(name, "ipMask", parseIPv4Mask)
-	if err != nil {
-		return nil, err
-	}
-	return val.(net.IPMask), nil
 }
 
 // IPMaskVar defines an net.IPMask flag with specified name, default value, and usage string.
