@@ -61,6 +61,40 @@ func TestGoflags(t *testing.T) {
 	}
 }
 
+func TestParseImportedGoFlagSet(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		goArgs []string
+		args   []string
+	}{
+		{name: "already parsed", goArgs: []string{"a.txt", "b.txt"}},
+		{name: "already parsed with new arguments", goArgs: []string{"a.txt", "b.txt"}, args: []string{"--verbose", "new.txt"}},
+		{name: "unparsed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			gfs := goflag.NewFlagSet("source", goflag.ContinueOnError)
+			gfs.Bool("verbose", false, "verbose output")
+			if tc.goArgs != nil {
+				if err := gfs.Parse(tc.goArgs); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			pfs := NewFlagSet("destination", ContinueOnError)
+			pfs.AddGoFlagSet(gfs)
+			if err := pfs.Parse(tc.args); err != nil {
+				t.Fatal(err)
+			}
+			if !gfs.Parsed() {
+				t.Error("imported Go flag set was not marked as parsed")
+			}
+			if got := gfs.Args(); !cmpLists(got, tc.goArgs) {
+				t.Errorf("gfs.Args() = %q, want %q", got, tc.goArgs)
+			}
+		})
+	}
+}
+
 func TestImportedGoBoolShorthand(t *testing.T) {
 	for _, tc := range []struct {
 		name string

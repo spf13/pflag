@@ -1308,8 +1308,8 @@ func (f *FlagSet) parseArgs(args []string, fn parseFunc) (err error) {
 // are defined and before flags are accessed by the program.
 // The return value will be ErrHelp if -help was set but not defined.
 func (f *FlagSet) Parse(arguments []string) error {
-	if f.addedGoFlagSets != nil {
-		for _, goFlagSet := range f.addedGoFlagSets {
+	for _, goFlagSet := range f.addedGoFlagSets {
+		if !goFlagSet.Parsed() {
 			_ = goFlagSet.Parse(nil)
 		}
 	}
