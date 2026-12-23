@@ -248,6 +248,16 @@ The second `--verbose` belongs to `echo`, so it is left in `flags.Args()`
 along with every argument after the command, even if it names a known flag.
 
 Integer flags accept 1234, 0664, 0x1234 and may be negative.
+
+To opt into decimal-only parsing for native `int` flags, use `DecimalInt`,
+`DecimalIntP`, `DecimalIntVar` or `DecimalIntVarP` (each also has a `FlagSet`
+method). These parse values strictly in base 10: `--frobs=013` sets 13 rather
+than 11, and base-prefixed values such as `--frobs=0x10` are rejected. The
+resulting flag still has type `int`, so `GetInt` can read it:
+
+``` go
+var frobs *int = flag.DecimalInt("frobs", 0, "number of frobs")
+```
 Boolean flags (in their long form) accept 1, 0, t, f, true, false,
 TRUE, FALSE, True, False.
 Duration flags accept any input valid for time.ParseDuration.
