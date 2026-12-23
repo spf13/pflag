@@ -86,3 +86,24 @@ func TestTimeDefaultNonZero(t *testing.T) {
 		t.Errorf("expected default value in usage, got %q", usage)
 	}
 }
+
+func TestTimeStringRoundTrip(t *testing.T) {
+	var timeVar time.Time
+	formats := []string{"2006-01-02"}
+	f := setUpTimeVar(&timeVar, formats)
+	if err := f.Parse([]string{"--time=2025-01-02"}); err != nil {
+		t.Fatalf("expected success, got %q", err)
+	}
+	s := f.Lookup("time").Value.String()
+	if s != "2025-01-02" {
+		t.Errorf("expected String() to use the accepted format, got %q", s)
+	}
+	var timeVar2 time.Time
+	f2 := setUpTimeVar(&timeVar2, formats)
+	if err := f2.Parse([]string{"--time=" + s}); err != nil {
+		t.Errorf("expected String() output to be parseable by Set, got %q", err)
+	}
+	if !timeVar2.Equal(timeVar) {
+		t.Errorf("expected round-trip %q, got %q", timeVar, timeVar2)
+	}
+}
