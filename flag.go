@@ -1235,7 +1235,8 @@ func (f *FlagSet) parseShortArg(s string, args []string, fn parseFunc) (a []stri
 	for len(shorthands) > 0 {
 		shorthands, a, err = f.parseSingleShortArg(shorthands, args, fn)
 		if err != nil {
-			if errUnknownFlag, ok := err.(*unknownFlagError); ok { //nolint:errorlint
+			var errUnknownFlag *unknownFlagError
+			if errors.As(err, &errUnknownFlag) {
 				// this means f.ParseErrorsAllowlist.UnknownFlagsHandling is set to UnknownFlagsHandlingPassUnknownToArgs
 				if errUnknownFlagAll == nil {
 					errUnknownFlagAll = &unknownFlagError{
@@ -1287,7 +1288,8 @@ func (f *FlagSet) parseArgs(args []string, fn parseFunc) (err error) {
 			args, err = f.parseShortArg(s, args, fn)
 		}
 		if err != nil {
-			if errUnknownFlag, ok := err.(*unknownFlagError); ok { //nolint:errorlint
+			var errUnknownFlag *unknownFlagError
+			if errors.As(err, &errUnknownFlag) {
 				// this means f.ParseErrorsAllowlist.UnknownFlagsHandling is set to UnknownFlagsHandlingPassUnknownToArgs
 				f.args = append(f.args, errUnknownFlag.UnknownFlags)
 				if !f.interspersed {
@@ -1332,7 +1334,7 @@ func (f *FlagSet) Parse(arguments []string) error {
 		case ContinueOnError:
 			return err
 		case ExitOnError:
-			if err == ErrHelp { //nolint:errorlint // not using errors.Is for compatibility with go1.12
+			if errors.Is(err, ErrHelp) {
 				os.Exit(0)
 			}
 			_, _ = fmt.Fprintln(f.Output(), err)
@@ -1366,7 +1368,7 @@ func (f *FlagSet) ParseAll(arguments []string, fn func(flag *Flag, value string)
 		case ContinueOnError:
 			return err
 		case ExitOnError:
-			if err == ErrHelp { //nolint:errorlint // not using errors.Is for compatibility with go1.12
+			if errors.Is(err, ErrHelp) {
 				os.Exit(0)
 			}
 			_, _ = fmt.Fprintln(f.Output(), err)
