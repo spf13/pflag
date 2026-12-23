@@ -216,7 +216,7 @@ type Flag struct {
 	Usage               string              // help message
 	Value               Value               // value as set
 	DefValue            string              // default value (as text); for usage message
-	Changed             bool                // If the user set the value (or if left to default)
+	Changed             bool                // Whether the flag was successfully set through its FlagSet, even to the default value.
 	NoOptDefVal         string              // default value (as text); if the flag is on the command line without any options
 	Deprecated          string              // If this flag is deprecated, this string is the new or now thing to use
 	Hidden              bool                // used by cobra.Command to allow flags to be hidden from help/usage text
@@ -588,8 +588,9 @@ func (f *FlagSet) SetAnnotation(name, key string, values []string) error {
 	return nil
 }
 
-// Changed returns true if the flag was explicitly set during Parse() and false
-// otherwise
+// Changed reports whether the flag was successfully set through Parse or Set,
+// even if it was set to its default value. It returns false for an unknown flag.
+// Calling Flag.Value.Set directly does not mark the flag as changed.
 func (f *FlagSet) Changed(name string) bool {
 	flag := f.Lookup(name)
 	// If a flag doesn't exist, it wasn't changed....
