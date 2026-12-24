@@ -7,6 +7,19 @@ import (
 	"testing"
 )
 
+func TestGetIPSliceNilDefaultElement(t *testing.T) {
+	f := NewFlagSet("test", ContinueOnError)
+	ip := net.ParseIP("192.0.2.1")
+	f.IPSlice("ips", []net.IP{nil, ip}, "addresses")
+	got, err := f.GetIPSlice("ips")
+	if err != nil || len(got) != 2 || got[0] != nil || !got[1].Equal(ip) {
+		t.Fatalf("GetIPSlice returned %v, %v", got, err)
+	}
+	if err := f.Set("ips", "<nil>"); err == nil {
+		t.Fatal("expected literal <nil> input to remain invalid")
+	}
+}
+
 func setUpIPSFlagSet(ipsp *[]net.IP) *FlagSet {
 	f := NewFlagSet("test", ContinueOnError)
 	f.IPSliceVar(ipsp, "ips", []net.IP{}, "Command separated list!")
