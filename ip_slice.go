@@ -121,6 +121,10 @@ func ipSliceConv(val string) (interface{}, error) {
 	ss := strings.Split(val, ",")
 	out := make([]net.IP, len(ss))
 	for i, sval := range ss {
+		// A nil default element is formatted as "<nil>" by net.IP.String.
+		if sval == "<nil>" {
+			continue
+		}
 		ip := net.ParseIP(strings.TrimSpace(sval))
 		if ip == nil {
 			return nil, fmt.Errorf("invalid string being converted to IP address: %s", sval)
