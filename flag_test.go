@@ -818,6 +818,24 @@ func TestIgnoreUnknownFlags(t *testing.T) {
 	testParseWithUnknownFlags(GetCommandLine(), t, func(f *FlagSet) { f.ParseErrorsAllowlist.UnknownFlags = true })
 }
 
+// An unknown shorthand clustered before a known one still consumes the
+// following argument as its assumed value; that argument must not
+// reappear in Args once the rest of the cluster has been parsed.
+func TestIgnoreUnknownShorthandInCluster(t *testing.T) {
+	f := NewFlagSet("test", ContinueOnError)
+	f.ParseErrorsAllowlist.UnknownFlags = true
+	a := f.BoolP("boola", "a", false, "bool value")
+	if err := f.Parse([]string{"-za", "unknownValue", "pos"}); err != nil {
+		t.Fatalf("expected no error, got %s", err)
+	}
+	if !*a {
+		t.Errorf("expected boola to be true")
+	}
+	if want := []string{"pos"}; !reflect.DeepEqual(f.Args(), want) {
+		t.Errorf("f.Args() = %v, want %v", f.Args(), want)
+	}
+}
+
 func TestIgnoreUnknownFlagsBackwardsCompat(t *testing.T) {
 	ResetForTesting(func() { t.Error("bad parse") })
 	testParseWithUnknownFlags(GetCommandLine(), t, func(f *FlagSet) { f.ParseErrorsWhitelist.UnknownFlags = true })
