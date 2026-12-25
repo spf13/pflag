@@ -29,7 +29,7 @@ func (s *stringToStringValue) Set(val string) error {
 	switch {
 	case n == 0:
 		return fmt.Errorf("%s must be formatted as key=value", val)
-	case n == 1 && !(strings.HasPrefix(val, `"`) && strings.HasSuffix(val, `"`)):
+	case n == 1 && (!strings.HasPrefix(val, `"`) || !strings.HasSuffix(val, `"`)):
 		ss = []string{val}
 	default:
 		r := csv.NewReader(strings.NewReader(val))
