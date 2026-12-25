@@ -3,6 +3,8 @@ package pflag
 import (
 	"bytes"
 	"encoding/csv"
+	"fmt"
+	"io"
 	"strings"
 )
 
@@ -25,7 +27,14 @@ func readAsCSV(val string) ([]string, error) {
 	}
 	stringReader := strings.NewReader(val)
 	csvReader := csv.NewReader(stringReader)
-	return csvReader.Read()
+	record, err := csvReader.Read()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := csvReader.Read(); err != io.EOF {
+		return nil, fmt.Errorf("must be a single CSV record; quote fields containing newlines")
+	}
+	return record, nil
 }
 
 func writeAsCSV(vals []string) (string, error) {

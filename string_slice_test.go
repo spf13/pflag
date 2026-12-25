@@ -309,3 +309,22 @@ func TestSSAsSliceValueAppend(t *testing.T) {
 		}
 	}
 }
+
+func TestSSMultipleCSVRecords(t *testing.T) {
+	var ss []string
+	f := setUpSSFlagSet(&ss)
+	if err := f.Parse([]string{"--ss=a\nb"}); err == nil {
+		t.Fatalf("expected error for multiple CSV records, got ss=%v", ss)
+	}
+}
+
+func TestSSQuotedNewline(t *testing.T) {
+	var ss []string
+	f := setUpSSFlagSet(&ss)
+	if err := f.Parse([]string{"--ss=\"a\nb\",c"}); err != nil {
+		t.Fatal("expected no error; got", err)
+	}
+	if len(ss) != 2 || ss[0] != "a\nb" || ss[1] != "c" {
+		t.Fatalf("expected [a\\nb c], got %q", ss)
+	}
+}
