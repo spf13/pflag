@@ -23,6 +23,7 @@ func (s *int64SliceValue) Set(val string) error {
 	ss := strings.Split(val, ",")
 	out := make([]int64, len(ss))
 	for i, d := range ss {
+		d = strings.TrimSpace(d)
 		var err error
 		out[i], err = strconv.ParseInt(d, 0, 64)
 		if err != nil {
@@ -52,6 +53,7 @@ func (s *int64SliceValue) String() string {
 }
 
 func (s *int64SliceValue) fromString(val string) (int64, error) {
+	val = strings.TrimSpace(val)
 	return strconv.ParseInt(val, 0, 64)
 }
 

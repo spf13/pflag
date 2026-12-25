@@ -22,6 +22,7 @@ func (s *durationSliceValue) Set(val string) error {
 	ss := strings.Split(val, ",")
 	out := make([]time.Duration, len(ss))
 	for i, d := range ss {
+		d = strings.TrimSpace(d)
 		var err error
 		out[i], err = time.ParseDuration(d)
 		if err != nil {
@@ -51,6 +52,7 @@ func (s *durationSliceValue) String() string {
 }
 
 func (s *durationSliceValue) fromString(val string) (time.Duration, error) {
+	val = strings.TrimSpace(val)
 	return time.ParseDuration(val)
 }
 
