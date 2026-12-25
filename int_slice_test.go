@@ -163,3 +163,50 @@ func TestISCalledTwice(t *testing.T) {
 		}
 	}
 }
+
+func TestNumericAndDurationSlicesWithSpaces(t *testing.T) {
+	f := NewFlagSet("test", ContinueOnError)
+	ints := f.IntSlice("ints", nil, "")
+	int32s := f.Int32Slice("int32s", nil, "")
+	int64s := f.Int64Slice("int64s", nil, "")
+	uints := f.UintSlice("uints", nil, "")
+	float32s := f.Float32Slice("float32s", nil, "")
+	float64s := f.Float64Slice("float64s", nil, "")
+	durations := f.DurationSlice("durations", nil, "")
+
+	err := f.Parse([]string{
+		"--ints=1, 2 ,3",
+		"--int32s=1, 2",
+		"--int64s=1, 2",
+		"--uints=1, 2",
+		"--float32s=1.5, 2.5",
+		"--float64s=1.5, 2.5",
+		"--durations=1s, 2s",
+	})
+	if err != nil {
+		t.Fatal("expected no error; got", err)
+	}
+	if fmt.Sprint(*ints) != "[1 2 3]" || fmt.Sprint(*int32s) != "[1 2]" ||
+		fmt.Sprint(*int64s) != "[1 2]" || fmt.Sprint(*uints) != "[1 2]" ||
+		fmt.Sprint(*float32s) != "[1.5 2.5]" || fmt.Sprint(*float64s) != "[1.5 2.5]" ||
+		fmt.Sprint(*durations) != "[1s 2s]" {
+		t.Fatalf("unexpected values: %v %v %v %v %v %v %v",
+			*ints, *int32s, *int64s, *uints, *float32s, *float64s, *durations)
+	}
+
+	// Append and Replace (via SliceValue) accept spaces too.
+	intsValue := f.Lookup("ints").Value.(SliceValue)
+	if err := intsValue.Replace([]string{" 4", "5 "}); err != nil {
+		t.Fatalf("Replace for ints: %v", err)
+	}
+	if fmt.Sprint(*ints) != "[4 5]" {
+		t.Fatalf("expected ints [4 5] after Replace; got %v", *ints)
+	}
+	durationsValue := f.Lookup("durations").Value.(SliceValue)
+	if err := durationsValue.Append(" 3s"); err != nil {
+		t.Fatalf("Append for durations: %v", err)
+	}
+	if fmt.Sprint(*durations) != "[1s 2s 3s]" {
+		t.Fatalf("expected durations [1s 2s 3s] after Append; got %v", *durations)
+	}
+}
