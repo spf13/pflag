@@ -120,6 +120,10 @@ func ipNetSliceConv(val string) (interface{}, error) {
 	ss := strings.Split(val, ",")
 	out := make([]net.IPNet, len(ss))
 	for i, sval := range ss {
+		// A zero-value default element is formatted as "<nil>" by net.IPNet.String.
+		if sval == "<nil>" {
+			continue
+		}
 		_, n, err := net.ParseCIDR(strings.TrimSpace(sval))
 		if err != nil {
 			return nil, fmt.Errorf("invalid string being converted to CIDR: %s", sval)

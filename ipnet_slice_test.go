@@ -298,3 +298,27 @@ func TestIPNetSliceValueAppendReplaceGetSlice(t *testing.T) {
 		t.Fatalf("unexpected GetSlice after Replace: %s", got)
 	}
 }
+
+func TestGetIPNetSliceNilDefaultElement(t *testing.T) {
+	network := getCIDR(net.ParseCIDR("192.0.2.0/24"))
+	f := NewFlagSet("test", ContinueOnError)
+	f.IPNetSlice("cidrs", []net.IPNet{{}, network}, "Command separated list!")
+
+	got, err := f.GetIPNetSlice("cidrs")
+	if err != nil {
+		t.Fatalf("GetIPNetSlice returned an error for a zero-value default: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("GetIPNetSlice returned %d entries, want 2: %v", len(got), got)
+	}
+	if got[0].IP != nil || got[0].Mask != nil {
+		t.Errorf("first entry = %#v, want zero-value net.IPNet", got[0])
+	}
+	if !equalCIDR(got[1], network) {
+		t.Errorf("second entry = %v, want %v", got[1], network)
+	}
+
+	if err := f.Set("cidrs", "<nil>"); err == nil {
+		t.Error("literal <nil> input should remain invalid")
+	}
+}
