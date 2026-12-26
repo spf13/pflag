@@ -78,3 +78,24 @@ func TestCountPreservesValueOnError(t *testing.T) {
 		})
 	}
 }
+
+// Regression test for https://github.com/spf13/pflag/issues/562: a count
+// shorthand must not consume the following argument.
+func TestCountShorthandDoesNotConsumeNextArg(t *testing.T) {
+	for _, args := range [][]string{
+		{"-v", "file"},
+		{"-v", "3"},
+	} {
+		var count int
+		f := setUpCount(&count)
+		if err := f.Parse(args); err != nil {
+			t.Fatalf("Parse(%q): %v", args, err)
+		}
+		if count != 1 {
+			t.Errorf("Parse(%q): count = %d, want 1", args, count)
+		}
+		if got := f.Args(); len(got) != 1 || got[0] != args[1] {
+			t.Errorf("Parse(%q): Args() = %q, want [%q]", args, got, args[1])
+		}
+	}
+}

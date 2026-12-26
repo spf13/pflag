@@ -29,3 +29,26 @@ func TestIPMaskRejectsIPv6(t *testing.T) {
 		t.Fatalf("invalid input changed the mask to %v", *mask)
 	}
 }
+
+func TestGetIPv4MaskNilDefault(t *testing.T) {
+	f := NewFlagSet("test", ContinueOnError)
+	f.IPMask("mask", nil, "optional IPv4 mask")
+	if err := f.Parse(nil); err != nil {
+		t.Fatal(err)
+	}
+	got, err := f.GetIPv4Mask("mask")
+	if err != nil || got != nil {
+		t.Fatalf("GetIPv4Mask with nil default = (%v, %v), want (nil, nil)", got, err)
+	}
+
+	if err := f.Set("mask", "<nil>"); err == nil {
+		t.Fatal("expected an error for a literal <nil> argument")
+	}
+	if err := f.Set("mask", "0.0.0.0"); err != nil {
+		t.Fatal(err)
+	}
+	got, err = f.GetIPv4Mask("mask")
+	if err != nil || !reflect.DeepEqual(got, net.IPv4Mask(0, 0, 0, 0)) {
+		t.Fatalf("GetIPv4Mask with explicit zero mask = (%v, %v), want (00000000, nil)", got, err)
+	}
+}

@@ -627,7 +627,10 @@ func (f *Flag) defaultIsZeroValue() bool {
 		return f.DefValue == ""
 	case *ipValue, *ipMaskValue, *ipNetValue:
 		return f.DefValue == "<nil>"
-	case *intSliceValue, *stringSliceValue, *stringArrayValue:
+	case *boolSliceValue, *durationSliceValue, *float32SliceValue, *float64SliceValue,
+		*intSliceValue, *int32SliceValue, *int64SliceValue, *uintSliceValue,
+		*ipSliceValue, *ipNetSliceValue, *stringSliceValue, *stringArrayValue,
+		*stringToStringValue, *stringToIntValue, *stringToInt64Value:
 		return f.DefValue == "[]"
 	default:
 		switch f.DefValue {
@@ -795,7 +798,9 @@ func (f *FlagSet) FlagUsagesWrapped(cols int) string {
 
 		varname, usage := UnquoteUsage(flag)
 		if isNoOptBoolValue(flag.Value) && flag.Value.Type() == "bool" {
-			line += "[=true|false]"
+			if flag.DefValue == "true" {
+				line += "[=false]"
+			}
 		} else if varname != "" {
 			line += " " + varname
 		}
@@ -1189,17 +1194,17 @@ func (f *FlagSet) parseSingleShortArg(shorthands string, args []string, fn parse
 		// '-f=arg'
 		value = shorthands[2:]
 		outShorts = ""
-	} else if len(shorthands) > 1 && flag.NoOptDefVal == "" {
+	} else if flag.NoOptDefVal != "" {
+		// '-f' (arg was optional)
+		value = flag.NoOptDefVal
+	} else if len(shorthands) > 1 {
 		// '-farg'
 		value = shorthands[1:]
 		outShorts = ""
-	} else if len(shorthands) == 1 && len(args) > 0 && (flag.NoOptDefVal == "" || (!strings.HasPrefix(args[0], "-") && !isNoOptBoolValue(flag.Value))) {
-		// '-f arg' for required-value flags and eligible optional-value flags
+	} else if len(args) > 0 {
+		// '-f arg'
 		value = args[0]
 		outArgs = args[1:]
-	} else if flag.NoOptDefVal != "" {
-		// '-f' (arg was optional), including '-fb' shorthand clusters
-		value = flag.NoOptDefVal
 	} else {
 		// '-f' (arg was required)
 		err = f.fail(&ValueRequiredError{
@@ -1311,6 +1316,7 @@ func (f *FlagSet) Parse(arguments []string) error {
 	f.parsed = true
 
 	f.args = make([]string, 0, len(arguments))
+	f.argsLenAtDash = -1
 
 	if len(arguments) == 0 {
 		return nil
@@ -1348,6 +1354,7 @@ type parseFunc func(flag *Flag, name, value string) error
 func (f *FlagSet) ParseAll(arguments []string, fn func(flag *Flag, value string) error) error {
 	f.parsed = true
 	f.args = make([]string, 0, len(arguments))
+	f.argsLenAtDash = -1
 
 	set := func(flag *Flag, _, value string) error {
 		return fn(flag, value)

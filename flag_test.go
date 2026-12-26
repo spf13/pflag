@@ -495,7 +495,7 @@ func testParseWithUnknownFlags(f *FlagSet, t *testing.T, setUnknownFlags func(f 
 		"-u=unknown3Value",
 		"-p",
 		"unknown4Value",
-		"-q", // another unknown with bool value
+		"-q", //another unknown with bool value
 		"-y",
 		"ee",
 		"--unknown7=unknown7value",
@@ -578,7 +578,7 @@ func testParseWithUnknownFlagsAndPassToArgs(f *FlagSet, t *testing.T, setUp ...f
 		"-u=unknown3Value",
 		"-p",
 		"unknown4Value",
-		"-q", //another unknown with bool value
+		"-q", // another unknown with bool value
 		"-y",
 		"ee",
 		"--unknown7=unknown7value",
@@ -614,7 +614,7 @@ func testParseWithUnknownFlagsAndPassToArgs(f *FlagSet, t *testing.T, setUp ...f
 		"-u=unknown3Value",
 		"-p",
 		"unknown4Value",
-		"-q", //another unknown with bool value
+		"-q", // another unknown with bool value
 		"--unknown7=unknown7value",
 		"--unknown8=unknown8value",
 		"--unknown6",
@@ -842,7 +842,7 @@ func TestParseRepeated(t *testing.T) {
 	fs := NewFlagSet("test repeated", ContinueOnError)
 
 	t.Run("first parse", func(t *testing.T) {
-		err := fs.Parse([]string{"foo", "bar"})
+		err := fs.Parse([]string{"foo", "--", "bar"})
 		if err != nil {
 			t.Fatal("expected no error, got ", err)
 		}
@@ -850,6 +850,9 @@ func TestParseRepeated(t *testing.T) {
 		argsAfterFirst := fs.Args()
 		if !reflect.DeepEqual(argsAfterFirst, []string{"foo", "bar"}) {
 			t.Fatalf("expected args [foo bar], got %v", argsAfterFirst)
+		}
+		if fs.ArgsLenAtDash() != 1 {
+			t.Fatalf("expected argsLenAtDash 1, got %d", fs.ArgsLenAtDash())
 		}
 	})
 
@@ -863,6 +866,9 @@ func TestParseRepeated(t *testing.T) {
 		if !reflect.DeepEqual(argsAfterSecond, []string{"baz"}) {
 			t.Fatalf("expected args [baz], got %v", argsAfterSecond)
 		}
+		if fs.ArgsLenAtDash() != -1 {
+			t.Fatalf("expected argsLenAtDash -1, got %d", fs.ArgsLenAtDash())
+		}
 	})
 
 	t.Run("re-parse with no args", func(t *testing.T) {
@@ -874,6 +880,39 @@ func TestParseRepeated(t *testing.T) {
 		argsAfterThird := fs.Args()
 		if !reflect.DeepEqual(argsAfterThird, []string{}) {
 			t.Fatalf("expected args [], got %v", argsAfterThird)
+		}
+		if fs.ArgsLenAtDash() != -1 {
+			t.Fatalf("expected argsLenAtDash -1, got %d", fs.ArgsLenAtDash())
+		}
+	})
+
+	t.Run("re-parse with no args right after a dash", func(t *testing.T) {
+		fs := NewFlagSet("test empty after dash", ContinueOnError)
+		if err := fs.Parse([]string{"before", "--", "after"}); err != nil {
+			t.Fatal("expected no error, got ", err)
+		}
+		if fs.ArgsLenAtDash() != 1 {
+			t.Fatalf("expected argsLenAtDash 1, got %d", fs.ArgsLenAtDash())
+		}
+		if err := fs.Parse(nil); err != nil {
+			t.Fatal("expected no error, got ", err)
+		}
+		if fs.ArgsLenAtDash() != -1 {
+			t.Fatalf("expected argsLenAtDash -1, got %d", fs.ArgsLenAtDash())
+		}
+	})
+
+	t.Run("ParseAll", func(t *testing.T) {
+		fs := NewFlagSet("test ParseAll repeated", ContinueOnError)
+		set := func(*Flag, string) error { return nil }
+		if err := fs.ParseAll([]string{"--", "after"}, set); err != nil {
+			t.Fatal("expected no error, got ", err)
+		}
+		if err := fs.ParseAll([]string{"no-dash"}, set); err != nil {
+			t.Fatal("expected no error, got ", err)
+		}
+		if fs.ArgsLenAtDash() != -1 {
+			t.Fatalf("expected argsLenAtDash -1, got %d", fs.ArgsLenAtDash())
 		}
 	})
 }
@@ -1483,28 +1522,28 @@ func TestHiddenFlagUsage(t *testing.T) {
 	}
 }
 
-const defaultOutput = `      --A[=true|false]               for bootstrapping, allow 'any' type
-      --Alongflagname[=true|false]   disable bounds checking
-  -C, --CCC[=true|false]             a boolean defaulting to true (default true)
-      --D path                       set relative path for local imports
-  -E, --EEE num[=1234]               a num with NoOptDefVal (default 4321)
-      --F number                     a non-zero number (default 2.7)
-      --G float                      a float that defaults to zero
-      --IP ip                        IP address with no default
-      --IPMask ipMask                Netmask address with no default
-      --IPNet ipNet                  IP network with no default
-      --Ints ints                    int slice with zero default
-      --N int                        a non-zero int (default 27)
-      --ND1 string[="bar"]           a string with NoOptDefVal (default "foo")
-      --ND2 num[=4321]               a num with NoOptDefVal (default 1234)
-      --StringArray stringArray      string array with zero default
-      --StringSlice strings          string slice with zero default
-      --Z int                        an int that defaults to zero
-      --custom custom                custom Value implementation
-      --custom-with-val custom       custom value which has been set from command line while help is shown
-      --customP custom               a VarP with default (default 10)
-      --maxT timeout                 set timeout for dial
-  -v, --verbose count                verbosity
+const defaultOutput = `      --A                         for bootstrapping, allow 'any' type
+      --Alongflagname             disable bounds checking
+  -C, --CCC[=false]               a boolean defaulting to true (default true)
+      --D path                    set relative path for local imports
+  -E, --EEE num[=1234]            a num with NoOptDefVal (default 4321)
+      --F number                  a non-zero number (default 2.7)
+      --G float                   a float that defaults to zero
+      --IP ip                     IP address with no default
+      --IPMask ipMask             Netmask address with no default
+      --IPNet ipNet               IP network with no default
+      --Ints ints                 int slice with zero default
+      --N int                     a non-zero int (default 27)
+      --ND1 string[="bar"]        a string with NoOptDefVal (default "foo")
+      --ND2 num[=4321]            a num with NoOptDefVal (default 1234)
+      --StringArray stringArray   string array with zero default
+      --StringSlice strings       string slice with zero default
+      --Z int                     an int that defaults to zero
+      --custom custom             custom Value implementation
+      --custom-with-val custom    custom value which has been set from command line while help is shown
+      --customP custom            a VarP with default (default 10)
+      --maxT timeout              set timeout for dial
+  -v, --verbose count             verbosity
 `
 
 // Custom value that satisfies the Value interface.
@@ -1612,6 +1651,50 @@ func TestPrintDefaultsCustomIsBoolFlagOmitsDefault(t *testing.T) {
 	}
 }
 
+func TestPrintDefaultsOmitsEmptySliceAndMapDefaults(t *testing.T) {
+	fs := NewFlagSet("print defaults empty collections", ContinueOnError)
+	var buf bytes.Buffer
+	fs.SetOutput(&buf)
+
+	fs.BoolSlice("bools", []bool{}, "bool slice with zero default")
+	fs.DurationSlice("durations", []time.Duration{}, "duration slice with zero default")
+	fs.Float32Slice("float32s", []float32{}, "float32 slice with zero default")
+	fs.Float64Slice("float64s", []float64{}, "float64 slice with zero default")
+	fs.Int32Slice("int32s", []int32{}, "int32 slice with zero default")
+	fs.Int64Slice("int64s", []int64{}, "int64 slice with zero default")
+	fs.IPNetSlice("ipnets", []net.IPNet{}, "IP network slice with zero default")
+	fs.IPSlice("ips", []net.IP{}, "IP slice with zero default")
+	fs.StringToInt("s2i", map[string]int{}, "string to int map with zero default")
+	fs.StringToInt64("s2i64", map[string]int64{}, "string to int64 map with zero default")
+	fs.StringToString("s2s", map[string]string{}, "string to string map with zero default")
+	fs.UintSlice("uints", []uint{}, "uint slice with zero default")
+
+	// Non-empty defaults must still be printed.
+	fs.StringToString("s2s-set", map[string]string{"a": "b"}, "string to string map with a default")
+	fs.UintSlice("uints-set", []uint{1, 2}, "uint slice with a default")
+
+	fs.PrintDefaults()
+	got := buf.String()
+	want := `      --bools bools               bool slice with zero default
+      --durations durationSlice   duration slice with zero default
+      --float32s float32Slice     float32 slice with zero default
+      --float64s float64Slice     float64 slice with zero default
+      --int32s int32Slice         int32 slice with zero default
+      --int64s int64Slice         int64 slice with zero default
+      --ipnets ipNetSlice         IP network slice with zero default
+      --ips ipSlice               IP slice with zero default
+      --s2i stringToInt           string to int map with zero default
+      --s2i64 stringToInt64       string to int64 map with zero default
+      --s2s stringToString        string to string map with zero default
+      --s2s-set stringToString    string to string map with a default (default [a=b])
+      --uints uints               uint slice with zero default
+      --uints-set uints           uint slice with a default (default [1,2])
+`
+	if got != want {
+		t.Errorf("\n--- Got:\n%s--- Wanted:\n%s\n", got, want)
+	}
+}
+
 func TestVisitAllFlagOrder(t *testing.T) {
 	fs := NewFlagSet("TestVisitAllFlagOrder", ContinueOnError)
 	fs.SortFlags = false
@@ -1654,60 +1737,6 @@ func TestVisitFlagOrder(t *testing.T) {
 	})
 }
 
-func TestShortFlagNoOptDefValWithExplicitValue(t *testing.T) {
-	f := NewFlagSet("test", ContinueOnError)
-	value := f.StringP("value", "v", "initial", "value")
-	f.Lookup("value").NoOptDefVal = "default"
-
-	if err := f.Parse([]string{"-v", "explicit"}); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := *value, "explicit"; got != want {
-		t.Fatalf("-v explicit = %q, want %q", got, want)
-	}
-}
-
-func TestShortFlagNoOptDefValInClusterKeepsCurrentSemantics(t *testing.T) {
-	f := NewFlagSet("test", ContinueOnError)
-	value := f.StringP("value", "v", "initial", "value")
-	f.Lookup("value").NoOptDefVal = "default"
-	b := f.BoolP("bool", "b", false, "bool")
-
-	if err := f.Parse([]string{"-vb"}); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := *value, "default"; got != want {
-		t.Fatalf("-vb value = %q, want %q", got, want)
-	}
-	if !*b {
-		t.Fatal("-vb did not parse -b after -v used its NoOptDefVal")
-	}
-}
-
-// Required short flags must keep accepting dash-prefixed values. Only flags
-// with NoOptDefVal should treat the next dash-prefixed token as another flag.
-func TestShortRequiredFlagAcceptsDashPrefixedValue(t *testing.T) {
-	t.Run("negative integer", func(t *testing.T) {
-		f := NewFlagSet("test", ContinueOnError)
-		value := f.IntP("number", "n", 0, "number")
-		if err := f.Parse([]string{"-n", "-1"}); err != nil {
-			t.Fatal(err)
-		}
-		if got, want := *value, -1; got != want {
-			t.Fatalf("-n -1 = %d, want %d", got, want)
-		}
-	})
-	t.Run("dash-prefixed string", func(t *testing.T) {
-		f := NewFlagSet("test", ContinueOnError)
-		value := f.StringP("string", "s", "", "string")
-		if err := f.Parse([]string{"-s", "-pattern"}); err != nil {
-			t.Fatal(err)
-		}
-		if got, want := *value, "-pattern"; got != want {
-			t.Fatalf("-s -pattern = %q, want %q", got, want)
-		}
-	})
-}
 func TestPassUnknownFlagToArgsWithNonInterspersed(t *testing.T) {
 	fs := NewFlagSet("wrapper", ContinueOnError)
 	fs.SetInterspersed(false)

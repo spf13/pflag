@@ -61,6 +61,34 @@ func TestGoflags(t *testing.T) {
 	}
 }
 
+func TestImportedGoBoolShorthand(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		arg  string
+		want bool
+	}{
+		{name: "implicit value", arg: "-v", want: true},
+		{name: "explicit value", arg: "-v=false", want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			gfs := goflag.NewFlagSet("source", goflag.ContinueOnError)
+			verbose := gfs.Bool("v", !tc.want, "verbose output")
+			pfs := NewFlagSet("destination", ContinueOnError)
+			pfs.AddGoFlagSet(gfs)
+
+			if err := pfs.Parse([]string{tc.arg, "input.txt"}); err != nil {
+				t.Fatalf("Parse: %v", err)
+			}
+			if *verbose != tc.want {
+				t.Errorf("verbose = %t, want %t", *verbose, tc.want)
+			}
+			if args := pfs.Args(); len(args) != 1 || args[0] != "input.txt" {
+				t.Errorf("Args() = %q, want [input.txt]", args)
+			}
+		})
+	}
+}
+
 func TestToGoflags(t *testing.T) {
 	pfs := FlagSet{}
 	gfs := goflag.FlagSet{}
@@ -177,5 +205,52 @@ func TestCopyToGoFlagSetPreservesCurrentStringValue(t *testing.T) {
 				t.Errorf("pflag update not shared with copy: got %q", got)
 			}
 		})
+	}
+}
+
+// Imported Go bool shorthands must not consume the following argument
+// (same behavior as v1.1.0).
+func TestGoflagBoolShorthandDoesNotConsumeNextArg(t *testing.T) {
+	gfs := goflag.NewFlagSet("test", goflag.ContinueOnError)
+	gfs.Bool("b", false, "bool")
+
+	f := NewFlagSet("test", ContinueOnError)
+	f.AddGoFlagSet(gfs)
+
+	if err := f.Parse([]string{"-b", "file"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := f.GetBool("b"); err != nil || !got {
+		t.Fatalf("GetBool(b) = %v, %v; want true, nil", got, err)
+	}
+	if got := f.Args(); len(got) != 1 || got[0] != "file" {
+		t.Fatalf("Args() = %q, want [file]", got)
+	}
+}
+
+func TestCopyToGoFlagSetRestoresImportedValues(t *testing.T) {
+	source := goflag.NewFlagSet("source", goflag.ContinueOnError)
+	verbose := source.Bool("verbose", false, "show details")
+	count := source.Int("count", 1, "number of copies")
+	flags := NewFlagSet("bridge", ContinueOnError)
+	flags.AddGoFlagSet(source)
+	dest := goflag.NewFlagSet("destination", goflag.ContinueOnError)
+	flags.CopyToGoFlagSet(dest)
+
+	getter, ok := dest.Lookup("count").Value.(goflag.Getter)
+	if !ok {
+		t.Error("copied integer flag lost its flag.Getter")
+	}
+	if err := dest.Parse([]string{"-count=3", "-verbose", "file.txt"}); err != nil {
+		t.Fatal(err)
+	}
+	if !*verbose || *count != 3 {
+		t.Fatalf("source values = %v, %d, want true, 3", *verbose, *count)
+	}
+	if ok && getter.Get() != 3 {
+		t.Errorf("copied count = %v, want 3", getter.Get())
+	}
+	if got := dest.Args(); len(got) != 1 || got[0] != "file.txt" {
+		t.Errorf("Args() = %q, want [file.txt]", got)
 	}
 }
