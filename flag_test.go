@@ -818,14 +818,32 @@ func TestIgnoreUnknownFlags(t *testing.T) {
 	testParseWithUnknownFlags(GetCommandLine(), t, func(f *FlagSet) { f.ParseErrorsAllowlist.UnknownFlags = true })
 }
 
-// An unknown shorthand clustered before a known one still consumes the
-// following argument as its assumed value; that argument must not
-// reappear in Args once the rest of the cluster has been parsed.
+// An unknown shorthand clustered before a known one takes the rest of
+// the cluster as its value, the same way a known shorthand that takes
+// a value does ('-farg'): the known shorthand is not set, and the
+// following argument stays in Args.
 func TestIgnoreUnknownShorthandInCluster(t *testing.T) {
 	f := NewFlagSet("test", ContinueOnError)
 	f.ParseErrorsAllowlist.UnknownFlags = true
 	a := f.BoolP("boola", "a", false, "bool value")
 	if err := f.Parse([]string{"-za", "unknownValue", "pos"}); err != nil {
+		t.Fatalf("expected no error, got %s", err)
+	}
+	if *a {
+		t.Errorf("expected boola to be false: 'a' is the unknown flag's value")
+	}
+	if want := []string{"unknownValue", "pos"}; !reflect.DeepEqual(f.Args(), want) {
+		t.Errorf("f.Args() = %v, want %v", f.Args(), want)
+	}
+}
+
+// An unknown shorthand at the end of a cluster has no attached value,
+// so it still consumes the following argument as its assumed value.
+func TestIgnoreUnknownShorthandAtClusterEnd(t *testing.T) {
+	f := NewFlagSet("test", ContinueOnError)
+	f.ParseErrorsAllowlist.UnknownFlags = true
+	a := f.BoolP("boola", "a", false, "bool value")
+	if err := f.Parse([]string{"-az", "unknownValue", "pos"}); err != nil {
 		t.Fatalf("expected no error, got %s", err)
 	}
 	if !*a {

@@ -1163,6 +1163,15 @@ func (f *FlagSet) parseSingleShortArg(shorthands string, args []string, fn parse
 				return
 			}
 
+			// '-farg arg ...': like a known shorthand that takes a
+			// value, the rest of the cluster is the unknown flag's
+			// value, so it is not parsed as further shorthands and
+			// the following argument is left alone.
+			if len(shorthands) > 1 {
+				outShorts = ""
+				return
+			}
+
 			outArgs = stripUnknownFlagValue(outArgs)
 			return
 		case unknownFlagsHandling == PassUnknownFlagToArgs:
