@@ -23,6 +23,7 @@ func (s *float64SliceValue) Set(val string) error {
 	ss := strings.Split(val, ",")
 	out := make([]float64, len(ss))
 	for i, d := range ss {
+		d = strings.TrimSpace(d)
 		var err error
 		out[i], err = strconv.ParseFloat(d, 64)
 		if err != nil {
@@ -52,6 +53,7 @@ func (s *float64SliceValue) String() string {
 }
 
 func (s *float64SliceValue) fromString(val string) (float64, error) {
+	val = strings.TrimSpace(val)
 	return strconv.ParseFloat(val, 64)
 }
 

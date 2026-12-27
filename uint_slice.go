@@ -23,6 +23,7 @@ func (s *uintSliceValue) Set(val string) error {
 	ss := strings.Split(val, ",")
 	out := make([]uint, len(ss))
 	for i, d := range ss {
+		d = strings.TrimSpace(d)
 		u, err := strconv.ParseUint(d, 0, 0)
 		if err != nil {
 			return &collectionValueError{value: d, hint: "must be a non-negative integer", cause: err}
@@ -51,6 +52,7 @@ func (s *uintSliceValue) String() string {
 }
 
 func (s *uintSliceValue) fromString(val string) (uint, error) {
+	val = strings.TrimSpace(val)
 	t, err := strconv.ParseUint(val, 0, 0)
 	if err != nil {
 		return 0, err

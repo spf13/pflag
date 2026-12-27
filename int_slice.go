@@ -23,6 +23,7 @@ func (s *intSliceValue) Set(val string) error {
 	ss := strings.Split(val, ",")
 	out := make([]int, len(ss))
 	for i, d := range ss {
+		d = strings.TrimSpace(d)
 		var err error
 		out[i], err = strconv.Atoi(d)
 		if err != nil {
@@ -52,7 +53,7 @@ func (s *intSliceValue) String() string {
 }
 
 func (s *intSliceValue) Append(val string) error {
-	i, err := strconv.Atoi(val)
+	i, err := strconv.Atoi(strings.TrimSpace(val))
 	if err != nil {
 		return err
 	}
@@ -63,6 +64,7 @@ func (s *intSliceValue) Append(val string) error {
 func (s *intSliceValue) Replace(val []string) error {
 	out := make([]int, len(val))
 	for i, d := range val {
+		d = strings.TrimSpace(d)
 		var err error
 		out[i], err = strconv.Atoi(d)
 		if err != nil {
