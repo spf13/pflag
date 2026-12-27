@@ -120,6 +120,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 // ErrHelp is the error returned if the flag -help is invoked but no such flag is defined.
@@ -825,8 +826,8 @@ func (f *FlagSet) FlagUsagesWrapped(cols int) string {
 		// This special character will be replaced with spacing once the
 		// correct alignment is calculated
 		line += "\x00"
-		if len(line) > maxlen {
-			maxlen = len(line)
+		if n := utf8.RuneCountInString(line); n > maxlen {
+			maxlen = n
 		}
 
 		line += usage
@@ -846,7 +847,7 @@ func (f *FlagSet) FlagUsagesWrapped(cols int) string {
 
 	for _, line := range lines {
 		sidx := strings.Index(line, "\x00")
-		spacing := strings.Repeat(" ", maxlen-sidx)
+		spacing := strings.Repeat(" ", maxlen-utf8.RuneCountInString(line[:sidx]))
 		// maxlen + 2 comes from + 1 for the \x00 and + 1 for the (deliberate) off-by-one in maxlen-sidx
 		_, _ = fmt.Fprintln(buf, line[:sidx], spacing, wrap(maxlen+2, cols, line[sidx+1:]))
 	}

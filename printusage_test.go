@@ -100,3 +100,21 @@ func TestFlagUsagesWrappedTooNarrowKeepsMultilineIndent(t *testing.T) {
 		t.Errorf("FlagUsagesWrapped(20)\nwant:\n%q\ngot:\n%q", want, got)
 	}
 }
+
+const expectedOutputNonASCII = `      --size größe     the größe of the box
+      --title string   Überschrift des Fensters
+      --über string    a flag named with an umlaut
+`
+
+func TestPrintUsageNonASCIIAlignment(t *testing.T) {
+	buf := bytes.Buffer{}
+	f := NewFlagSet("test", ContinueOnError)
+	f.String("size", "", "the `größe` of the box")
+	f.String("title", "", "Überschrift des Fensters")
+	f.String("über", "", "a flag named with an umlaut")
+	f.SetOutput(&buf)
+	f.PrintDefaults()
+	if res := buf.String(); res != expectedOutputNonASCII {
+		t.Errorf("Expected \n%s \nActual \n%s", expectedOutputNonASCII, res)
+	}
+}
