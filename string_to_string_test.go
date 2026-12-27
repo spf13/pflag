@@ -184,8 +184,8 @@ func TestStringToStringQuotedNewline(t *testing.T) {
 	}
 }
 
-// This test ensures that [FlagSet.GetStringToString] always return the pointers which were given during flag
-// initialization.
+// This test ensures that [FlagSet.GetStringToString] always returns the same internal map pointer across updates
+// while leaving the caller's default map untouched.
 //
 // This behaviour is important as it ensures consumers of the library can access the underlying map in a stable,
 // consistent manner.
@@ -195,10 +195,6 @@ func TestS2SStablePointers(t *testing.T) {
 	defval := map[string]string{"a": "1", "b": "2"}
 
 	ptr := f.StringToString("map-flag", defval, "test for s2s arg")
-
-	if reflect.ValueOf(*ptr).Pointer() != reflect.ValueOf(defval).Pointer() {
-		t.Fatal("pointer mismatch")
-	}
 
 	// initially, arg should have defaults
 	result0, err := f.GetStringToString("map-flag")
@@ -212,8 +208,8 @@ func TestS2SStablePointers(t *testing.T) {
 		t.Fatalf("value not present in map or unexpected value: %v", result0)
 	}
 
-	if reflect.ValueOf(result0).Pointer() != reflect.ValueOf(defval).Pointer() {
-		t.Fatal("pointer mismatch")
+	if reflect.ValueOf(result0).Pointer() == reflect.ValueOf(defval).Pointer() {
+		t.Fatal("internal default map must not alias the caller's map")
 	}
 	if reflect.ValueOf(*ptr).Pointer() != reflect.ValueOf(result0).Pointer() {
 		t.Fatal("pointer mismatch")
@@ -272,6 +268,48 @@ func TestS2SStablePointers(t *testing.T) {
 	}
 	if len(result3) != 0 {
 		t.Fatalf("unexpected map values: %v", result3)
+	}
+
+	if !reflect.DeepEqual(defval, map[string]string{"a": "1", "b": "2"}) {
+		t.Fatalf("updating the flag changed the caller's default map: %v", defval)
+	}
+}
+
+func TestStringToStringDoesNotMutateDefault(t *testing.T) {
+	defaults := map[string]string{"env": "prod", "region": "us"}
+
+	first := NewFlagSet("first", ContinueOnError)
+	first.StringToString("labels", defaults, "")
+	if err := first.Parse([]string{"--labels", "env=dev"}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, err := first.GetStringToString("labels")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !reflect.DeepEqual(got, map[string]string{"env": "dev"}) {
+		t.Fatalf("unexpected parsed value: %v", got)
+	}
+	if !reflect.DeepEqual(defaults, map[string]string{"env": "prod", "region": "us"}) {
+		t.Fatalf("default map was mutated: %v", defaults)
+	}
+
+	// A second FlagSet reusing the same defaults must start from the original
+	// values rather than the first FlagSet's parsed values.
+	second := NewFlagSet("second", ContinueOnError)
+	second.StringToString("labels", defaults, "")
+	if err := second.Parse([]string{"--labels", "region=eu"}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, err = second.GetStringToString("labels")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !reflect.DeepEqual(got, map[string]string{"region": "eu"}) {
+		t.Fatalf("unexpected parsed value: %v", got)
+	}
+	if !reflect.DeepEqual(defaults, map[string]string{"env": "prod", "region": "us"}) {
+		t.Fatalf("default map was mutated: %v", defaults)
 	}
 }
 
