@@ -23,6 +23,11 @@ func readAsCSV(val string) ([]string, error) {
 	if val == "" {
 		return []string{}, nil
 	}
+	// Without quotes or line breaks, CSV fields are literal comma-separated
+	// strings. Copy before splitting so fields don't retain a larger input.
+	if !strings.ContainsAny(val, "\"\r\n") {
+		return strings.Split(string([]byte(val)), ","), nil
+	}
 	stringReader := strings.NewReader(val)
 	csvReader := csv.NewReader(stringReader)
 	return csvReader.Read()

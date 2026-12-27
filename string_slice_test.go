@@ -6,6 +6,7 @@ package pflag
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -307,5 +308,43 @@ func TestSSAsSliceValueAppend(t *testing.T) {
 				v,
 			)
 		}
+	}
+}
+
+func TestStringSliceEmptyFields(t *testing.T) {
+	var ss []string
+	f := setUpSSFlagSet(&ss)
+	if err := f.Parse([]string{"--ss=,one,, two ,", `--ss="a,b"`}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"", "one", "", " two ", "", "a,b"}
+	if !reflect.DeepEqual(ss, want) {
+		t.Fatalf("got %q, want %q", ss, want)
+	}
+}
+
+func BenchmarkStringSliceParse(b *testing.B) {
+	for _, tc := range []struct {
+		name    string
+		value   string
+		wantErr bool
+	}{
+		{"Empty", "", false},
+		{"Single", "api", false},
+		{"Plain", "api,worker,db", false},
+		{"Quoted", `"api,worker",db`, false},
+		{"Malformed", `api,"worker`, true},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			args := []string{"--ss=" + tc.value}
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				var ss []string
+				f := setUpSSFlagSet(&ss)
+				if err := f.Parse(args); (err != nil) != tc.wantErr {
+					b.Fatalf("unexpected Parse result: %v", err)
+				}
+			}
+		})
 	}
 }
