@@ -1073,14 +1073,17 @@ func (e *unknownFlagError) Error() string {
 
 func (f *FlagSet) parseLongArg(s string, args []string, fn parseFunc) (a []string, err error) {
 	a = args
-	name := s[2:]
-	if len(name) == 0 || name[0] == '-' || name[0] == '=' {
+	arg := s[2:]
+	if len(arg) == 0 || arg[0] == '-' || arg[0] == '=' {
 		err = f.fail(&InvalidSyntaxError{specifiedFlag: s})
 		return
 	}
 
-	split := strings.SplitN(name, "=", 2)
-	name = split[0]
+	name := arg
+	eq := strings.IndexByte(arg, '=')
+	if eq >= 0 {
+		name = arg[:eq]
+	}
 	flag, exists := f.formal[f.normalizeFlagName(name)]
 	unknownFlagsHandling := f.getUnknownFlagsHandling()
 
@@ -1092,7 +1095,7 @@ func (f *FlagSet) parseLongArg(s string, args []string, fn parseFunc) (a []strin
 		case unknownFlagsHandling == IgnoreUnknownFlag:
 			// --unknown=unknownval arg ...
 			// we do not want to lose arg in this case
-			if len(split) >= 2 {
+			if eq >= 0 {
 				return a, nil
 			}
 
@@ -1108,9 +1111,9 @@ func (f *FlagSet) parseLongArg(s string, args []string, fn parseFunc) (a []strin
 	}
 
 	var value string
-	if len(split) == 2 {
+	if eq >= 0 {
 		// '--flag=arg'
-		value = split[1]
+		value = arg[eq+1:]
 	} else if flag.NoOptDefVal != "" {
 		// '--flag' (arg was optional)
 		value = flag.NoOptDefVal
