@@ -34,7 +34,7 @@ func (s *boolSliceValue) Set(val string) error {
 	// parse boolean values into slice
 	out := make([]bool, 0, len(boolStrSlice))
 	for _, boolStr := range boolStrSlice {
-		b, err := strconv.ParseBool(strings.TrimSpace(boolStr))
+		b, err := s.fromString(boolStr)
 		if err != nil {
 			return &collectionValueError{value: strings.TrimSpace(boolStr), hint: "must be true or false", cause: err}
 		}
@@ -70,7 +70,7 @@ func (s *boolSliceValue) String() string {
 }
 
 func (s *boolSliceValue) fromString(val string) (bool, error) {
-	return strconv.ParseBool(val)
+	return strconv.ParseBool(strings.TrimSpace(val))
 }
 
 func (s *boolSliceValue) toString(val bool) string {

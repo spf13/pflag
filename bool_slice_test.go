@@ -183,6 +183,24 @@ func TestBSAsSliceValue(t *testing.T) {
 	}
 }
 
+func TestBoolSliceValueWithSpaces(t *testing.T) {
+	var bs []bool
+	f := setUpBSFlagSet(&bs)
+	value := f.Lookup("bs").Value.(SliceValue)
+
+	if err := value.Append(" true "); err != nil {
+		t.Errorf("Append: %v", err)
+	} else if len(bs) != 1 || !bs[0] {
+		t.Errorf("expected [true] after Append, got %v", bs)
+	}
+
+	if err := value.Replace([]string{" false", "true "}); err != nil {
+		t.Errorf("Replace: %v", err)
+	} else if len(bs) != 2 || bs[0] || !bs[1] {
+		t.Errorf("expected [false true] after Replace, got %v", bs)
+	}
+}
+
 func TestBSBadQuoting(t *testing.T) {
 	tests := []struct {
 		Want    []bool
