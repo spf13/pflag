@@ -471,3 +471,92 @@ func TestS2SCalledTwice(t *testing.T) {
 		}
 	}
 }
+
+func TestStringPair(t *testing.T) {
+	for _, input := range []string{
+		"bar,bar=qix",
+		"aGVsbG8g,d29yZA==",
+		"first,second,third",
+		"key=value=again",
+		"\"quoted\"",
+		"line 1\r\nline 2=value",
+		"  text with spaces  ",
+		"",
+	} {
+		t.Run(input, func(t *testing.T) {
+			f := NewFlagSet("test", ContinueOnError)
+			got := f.StringPairP("arg", "a", nil, "")
+			if err := f.Parse([]string{"--arg=foo=" + input, "-a", "qix=foo"}); err != nil {
+				t.Fatal(err)
+			}
+			want := map[string]string{"foo": input, "qix": "foo"}
+			if !reflect.DeepEqual(*got, want) {
+				t.Errorf("got %q, want %q", *got, want)
+			}
+		})
+	}
+}
+
+func TestStringPairAndCSV(t *testing.T) {
+	f := NewFlagSet("test", ContinueOnError)
+	pairs := f.StringPair("pair", nil, "")
+	csv := f.StringToString("csv", nil, "")
+	if err := f.Parse([]string{"--pair", "a=1,b=2", "--csv", "a=1,b=2"}); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(*pairs, map[string]string{"a": "1,b=2"}) {
+		t.Errorf("literal map: %q", *pairs)
+	}
+	if !reflect.DeepEqual(*csv, map[string]string{"a": "1", "b": "2"}) {
+		t.Errorf("CSV map: %q", *csv)
+	}
+}
+
+func TestStringPairSet(t *testing.T) {
+	f := NewFlagSet("test", ContinueOnError)
+	var dst map[string]string
+	f.StringPairVar(&dst, "env", map[string]string{"default": "original"}, "")
+	if err := f.Set("env", "missing-separator"); err == nil {
+		t.Fatal("accepted a pair without '='")
+	}
+	if f.Changed("env") || !reflect.DeepEqual(dst, map[string]string{"default": "original"}) {
+		t.Fatalf("invalid pair changed the default: %q", dst)
+	}
+	for _, arg := range []string{"A=first", "B=second", "A=three,four=5"} {
+		if err := f.Set("env", arg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := f.Set("env", "invalid"); err == nil {
+		t.Fatal("expected an error after valid pairs")
+	}
+	got, err := f.GetStringToString("env")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"A": "three,four=5", "B": "second"}
+	if !reflect.DeepEqual(got, want) || !reflect.DeepEqual(dst, want) {
+		t.Fatalf("getter returned %q, destination contains %q, want %q", got, dst, want)
+	}
+}
+
+func TestStringPairCommandLine(t *testing.T) {
+	previous := CommandLine
+	defer func() { CommandLine = previous }()
+	CommandLine = NewFlagSet("test", ContinueOnError)
+
+	var third, fourth map[string]string
+	first := StringPair("first", nil, "")
+	second := StringPairP("second", "s", nil, "")
+	StringPairVar(&third, "third", nil, "")
+	StringPairVarP(&fourth, "fourth", "f", nil, "")
+	const pair = "filter=a,b=c"
+	if err := CommandLine.Parse([]string{"--first", pair, "-s", pair, "--third", pair, "-f", pair}); err != nil {
+		t.Fatal(err)
+	}
+	for i, got := range []map[string]string{*first, *second, third, fourth} {
+		if !reflect.DeepEqual(got, map[string]string{"filter": "a,b=c"}) {
+			t.Errorf("flag %d: got %q", i+1, got)
+		}
+	}
+}

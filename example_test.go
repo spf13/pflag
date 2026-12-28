@@ -71,3 +71,13 @@ func ExampleFlagSet_SetInterspersed() {
 	// true
 	// [echo --verbose hello]
 }
+
+func ExampleFlagSet_StringPair() {
+	f := pflag.NewFlagSet("example", pflag.ContinueOnError)
+	env := f.StringPair("env", nil, "set one environment variable")
+	if err := f.Parse([]string{"--env", "FILTER=a,b=c", "--env", "MODE=test"}); err != nil {
+		panic(err)
+	}
+	fmt.Println((*env)["FILTER"], (*env)["MODE"])
+	// Output: a,b=c test
+}
