@@ -127,7 +127,7 @@ func TestNoArgument(t *testing.T) {
 
 func TestUsage(t *testing.T) {
 	called := false
-	ResetForTesting(func() { called = true })
+	defer resetForTesting(func() { called = true })()
 	err := GetCommandLine().Parse([]string{"--x"})
 	expectedErr := "unknown flag: --x"
 	if err == nil {
@@ -767,7 +767,7 @@ func TestShorthandLookup(t *testing.T) {
 }
 
 func TestParse(t *testing.T) {
-	ResetForTesting(func() { t.Error("bad parse") })
+	defer resetForTesting(func() { t.Error("bad parse") })()
 	testParse(GetCommandLine(), t)
 }
 
@@ -809,27 +809,27 @@ func TestInvalidArgumentMessages(t *testing.T) {
 }
 
 func TestParseAll(t *testing.T) {
-	ResetForTesting(func() { t.Error("bad parse") })
+	defer resetForTesting(func() { t.Error("bad parse") })()
 	testParseAll(GetCommandLine(), t)
 }
 
 func TestIgnoreUnknownFlags(t *testing.T) {
-	ResetForTesting(func() { t.Error("bad parse") })
+	defer resetForTesting(func() { t.Error("bad parse") })()
 	testParseWithUnknownFlags(GetCommandLine(), t, func(f *FlagSet) { f.ParseErrorsAllowlist.UnknownFlags = true })
 }
 
 func TestIgnoreUnknownFlagsBackwardsCompat(t *testing.T) {
-	ResetForTesting(func() { t.Error("bad parse") })
+	defer resetForTesting(func() { t.Error("bad parse") })()
 	testParseWithUnknownFlags(GetCommandLine(), t, func(f *FlagSet) { f.ParseErrorsWhitelist.UnknownFlags = true })
 }
 
 func TestIgnoreUnknownFlagsAndPassToArgs(t *testing.T) {
-	ResetForTesting(func() { t.Error("bad parse") })
+	defer resetForTesting(func() { t.Error("bad parse") })()
 	testParseWithUnknownFlagsAndPassToArgs(GetCommandLine(), t)
 }
 
 func TestIgnoreUnknownFlagsAndPassToArgsBackwardsCompat(t *testing.T) {
-	ResetForTesting(func() { t.Error("bad parse") })
+	defer resetForTesting(func() { t.Error("bad parse") })()
 	testParseWithUnknownFlagsAndPassToArgs(GetCommandLine(), t, func(f *FlagSet) {
 		f.ParseErrorsWhitelist.UnknownFlagsHandling = PassUnknownFlagToArgs
 	})
@@ -1207,7 +1207,7 @@ func TestOutput(t *testing.T) {
 // This tests that one can reset the flags. This still works but not well, and is
 // superseded by FlagSet.
 func TestChangingArgs(t *testing.T) {
-	ResetForTesting(func() { t.Fatal("bad parse") })
+	defer resetForTesting(func() { t.Fatal("bad parse") })()
 	oldArgs := os.Args
 	defer func() { os.Args = oldArgs }()
 	os.Args = []string{"cmd", "--before", "subcmd"}

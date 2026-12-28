@@ -23,6 +23,17 @@ func ResetForTesting(usage func()) {
 	Usage = usage
 }
 
+// resetForTesting calls ResetForTesting and returns a function that restores
+// the previous CommandLine and Usage, so tests that reset global flag state
+// don't leave it reset for tests that run later.
+func resetForTesting(usage func()) func() {
+	oldCommandLine, oldUsage := CommandLine, Usage
+	ResetForTesting(usage)
+	return func() {
+		CommandLine, Usage = oldCommandLine, oldUsage
+	}
+}
+
 // GetCommandLine returns the default FlagSet.
 func GetCommandLine() *FlagSet {
 	return CommandLine
