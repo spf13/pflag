@@ -838,6 +838,40 @@ func TestFlagSetParse(t *testing.T) {
 	testParse(NewFlagSet("test", ContinueOnError), t)
 }
 
+func TestLongFlagEquals(t *testing.T) {
+	f := NewFlagSet("test", ContinueOnError)
+	f.ParseErrorsAllowlist.UnknownFlagsHandling = IgnoreUnknownFlag
+	label := f.String("label", "", "")
+	empty := f.String("empty", "initial", "")
+	f.Lookup("empty").NoOptDefVal = "implicit"
+
+	if err := f.Parse([]string{"--label=a=b", "--empty=", "--unknown=", "tail"}); err != nil {
+		t.Fatal(err)
+	}
+	if *label != "a=b" || *empty != "" {
+		t.Errorf("got label %q and empty %q, want %q and %q", *label, *empty, "a=b", "")
+	}
+	if !reflect.DeepEqual(f.Args(), []string{"tail"}) {
+		t.Errorf("got args %q, want [tail]", f.Args())
+	}
+}
+
+func BenchmarkParseLongFlags(b *testing.B) {
+	f := NewFlagSet("test", ContinueOnError)
+	f.String("label", "", "")
+	f.String("output", "", "")
+	f.Bool("verbose", false, "")
+	args := []string{"--label=a=b", "--output", "result", "--verbose"}
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if err := f.Parse(args); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
 func TestParseRepeated(t *testing.T) {
 	fs := NewFlagSet("test repeated", ContinueOnError)
 
