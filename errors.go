@@ -1,9 +1,14 @@
 package pflag
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 )
+
+// ErrUnknownFlag matches errors returned when parsing an undefined flag.
+// Use errors.Is to check for it.
+var ErrUnknownFlag = errors.New("pflag: unknown flag")
 
 // numericParseError keeps the original strconv error available to callers
 // while giving command-line users a short diagnostic.
@@ -61,6 +66,12 @@ func (e *NotExistError) Error() string {
 	}
 
 	panic(fmt.Errorf("unknown flagNotExistErrorMessageType: %v", e.messageType))
+}
+
+// Is reports whether e matches ErrUnknownFlag.
+func (e *NotExistError) Is(target error) bool {
+	return target == ErrUnknownFlag &&
+		(e.messageType == flagUnknownFlagMessage || e.messageType == flagUnknownShorthandFlagMessage)
 }
 
 // GetSpecifiedName returns the name of the flag (without dashes) as it
