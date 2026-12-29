@@ -1769,6 +1769,33 @@ func TestVisitFlagOrder(t *testing.T) {
 	})
 }
 
+func TestVisitSortedFlagsAfterRenormalizing(t *testing.T) {
+	fs := NewFlagSet("test", ContinueOnError)
+	for _, name := range []string{"beta", "zulu"} {
+		fs.Bool(name, false, "")
+		if err := fs.Set(name, "true"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Prime the sorted flags cache before changing their names.
+	fs.Visit(func(*Flag) {})
+	fs.SetNormalizeFunc(func(_ *FlagSet, name string) NormalizedName {
+		if name == "zulu" {
+			return "alpha"
+		}
+		return NormalizedName(name)
+	})
+
+	var names []string
+	fs.Visit(func(f *Flag) {
+		names = append(names, f.Name)
+	})
+	if want := []string{"alpha", "beta"}; !reflect.DeepEqual(names, want) {
+		t.Errorf("Visit order = %v, want %v", names, want)
+	}
+}
+
 func TestPassUnknownFlagToArgsWithNonInterspersed(t *testing.T) {
 	fs := NewFlagSet("wrapper", ContinueOnError)
 	fs.SetInterspersed(false)
