@@ -32,22 +32,26 @@ func newIPNetValue(val net.IPNet, p *net.IPNet) *ipNetValue {
 	return (*ipNetValue)(p)
 }
 
+func ipNetConv(val Value) (net.IPNet, error) {
+	if v, ok := val.(*ipNetValue); ok && v.IP == nil && v.Mask == nil {
+		return net.IPNet{}, nil
+	}
+
+	sval := val.String()
+	_, n, err := net.ParseCIDR(strings.TrimSpace(sval))
+	if err != nil {
+		return net.IPNet{}, fmt.Errorf("invalid string being converted to IPNet: %s", sval)
+	}
+	return *n, nil
+}
+
 // GetIPNet returns the net.IPNet value of a flag with the given name.
 func (f *FlagSet) GetIPNet(name string) (net.IPNet, error) {
 	val, err := f.getFlagType(name, "ipNet", nil)
 	if err != nil {
 		return net.IPNet{}, err
 	}
-	if v, ok := val.(*ipNetValue); ok && v.IP == nil && v.Mask == nil {
-		return net.IPNet{}, nil
-	}
-
-	sval := val.(Value).String()
-	_, n, err := net.ParseCIDR(strings.TrimSpace(sval))
-	if err != nil {
-		return net.IPNet{}, fmt.Errorf("invalid string being converted to IPNet: %s", sval)
-	}
-	return *n, nil
+	return ipNetConv(val.(Value))
 }
 
 // IPNetVar defines an net.IPNet flag with specified name, default value, and usage string.
