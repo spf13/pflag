@@ -558,15 +558,15 @@ func (f *FlagSet) Set(name, value string) error {
 		}
 	}
 
-	if !flag.Changed {
+	// AddFlagSet shares the Flag, but each set tracks its own visits.
+	if _, seen := f.actual[normalName]; !seen {
 		if f.actual == nil {
 			f.actual = make(map[NormalizedName]*Flag)
 		}
 		f.actual[normalName] = flag
 		f.orderedActual = append(f.orderedActual, flag)
-
-		flag.Changed = true
 	}
+	flag.Changed = true
 
 	if flag.Deprecated != "" {
 		_, _ = fmt.Fprintf(f.Output(), "Flag --%s has been deprecated, %s\n", name, flag.Deprecated)
