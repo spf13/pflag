@@ -1357,6 +1357,11 @@ type parseFunc func(flag *Flag, name, value string) error
 // accessed by the program. The return value will be ErrHelp if -help was set
 // but not defined.
 func (f *FlagSet) ParseAll(arguments []string, fn func(flag *Flag, value string) error) error {
+	for _, goFlagSet := range f.addedGoFlagSets {
+		if !goFlagSet.Parsed() {
+			_ = goFlagSet.Parse(nil)
+		}
+	}
 	f.parsed = true
 	f.args = make([]string, 0, len(arguments))
 	f.argsLenAtDash = -1
