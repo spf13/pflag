@@ -13,6 +13,7 @@ import (
 type stringToStringValue struct {
 	value   *map[string]string
 	changed bool
+	literal bool
 }
 
 func newStringToStringValue(val map[string]string, p *map[string]string) *stringToStringValue {
@@ -26,10 +27,12 @@ func newStringToStringValue(val map[string]string, p *map[string]string) *string
 func (s *stringToStringValue) Set(val string) error {
 	var ss []string
 	n := strings.Count(val, "=")
-	switch n {
-	case 0:
+	switch {
+	case n == 0:
 		return fmt.Errorf("%s must be formatted as key=value", val)
-	case 1:
+	case s.literal:
+		ss = []string{val}
+	case n == 1:
 		ss = append(ss, strings.Trim(val, `"`))
 	default:
 		r := csv.NewReader(strings.NewReader(val))
@@ -201,4 +204,49 @@ func StringToStringVar(p *map[string]string, name string, value map[string]strin
 // See [FlagSet.StringToString].
 func StringToStringVarP(p *map[string]string, name, shorthand string, value map[string]string, usage string) {
 	CommandLine.VarP(newStringToStringValue(value, p), name, shorthand, usage)
+}
+
+// StringPair accepts one key=value pair per occurrence. Everything after the first
+// '=' is literal, including commas and quotes. Read the map with [FlagSet.GetStringToString].
+func (f *FlagSet) StringPair(name string, value map[string]string, usage string) *map[string]string {
+	return f.StringPairP(name, "", value, usage)
+}
+
+// StringPairP is like [FlagSet.StringPair] with a shorthand letter.
+func (f *FlagSet) StringPairP(name, shorthand string, value map[string]string, usage string) *map[string]string {
+	p := new(map[string]string)
+	f.StringPairVarP(p, name, shorthand, value, usage)
+	return p
+}
+
+// StringPairVar is like [FlagSet.StringPair] and stores the map in p.
+func (f *FlagSet) StringPairVar(p *map[string]string, name string, value map[string]string, usage string) {
+	f.StringPairVarP(p, name, "", value, usage)
+}
+
+// StringPairVarP is like [FlagSet.StringPairVar] with a shorthand letter.
+func (f *FlagSet) StringPairVarP(p *map[string]string, name, shorthand string, value map[string]string, usage string) {
+	v := newStringToStringValue(value, p)
+	v.literal = true
+	f.VarP(v, name, shorthand, usage)
+}
+
+// StringPair defines a [FlagSet.StringPair] flag on [CommandLine].
+func StringPair(name string, value map[string]string, usage string) *map[string]string {
+	return CommandLine.StringPair(name, value, usage)
+}
+
+// StringPairP defines a [FlagSet.StringPairP] flag on [CommandLine].
+func StringPairP(name, shorthand string, value map[string]string, usage string) *map[string]string {
+	return CommandLine.StringPairP(name, shorthand, value, usage)
+}
+
+// StringPairVar defines a [FlagSet.StringPairVar] flag on [CommandLine].
+func StringPairVar(p *map[string]string, name string, value map[string]string, usage string) {
+	CommandLine.StringPairVar(p, name, value, usage)
+}
+
+// StringPairVarP defines a [FlagSet.StringPairVarP] flag on [CommandLine].
+func StringPairVarP(p *map[string]string, name, shorthand string, value map[string]string, usage string) {
+	CommandLine.StringPairVarP(p, name, shorthand, value, usage)
 }
