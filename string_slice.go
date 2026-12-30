@@ -63,6 +63,9 @@ func (s *stringSliceValue) Type() string {
 }
 
 func (s *stringSliceValue) String() string {
+	if s.value == nil {
+		return "[]"
+	}
 	str, _ := writeAsCSV(*s.value)
 	return "[" + str + "]"
 }

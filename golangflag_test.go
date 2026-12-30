@@ -5,7 +5,9 @@
 package pflag
 
 import (
+	"bytes"
 	goflag "flag"
+	"strings"
 	"testing"
 	"time"
 )
@@ -286,5 +288,43 @@ func TestCopyToGoFlagSetRestoresImportedValues(t *testing.T) {
 	}
 	if got := dest.Args(); len(got) != 1 || got[0] != "file.txt" {
 		t.Errorf("Args() = %q, want [file.txt]", got)
+	}
+}
+
+// Go's PrintDefaults calls String on a newly allocated zero value of each
+// flag type to decide whether to display its default.
+func TestCopyToGoFlagSetPrintDefaults(t *testing.T) {
+	pfs := NewFlagSet("source", ContinueOnError)
+	pfs.BoolSlice("bools", nil, "")
+	pfs.DurationSlice("durations", nil, "")
+	pfs.Float32Slice("float32s", nil, "")
+	pfs.Float64Slice("float64s", nil, "")
+	pfs.IntSlice("ints", nil, "")
+	pfs.Int32Slice("int32s", nil, "")
+	pfs.Int64Slice("int64s", nil, "")
+	pfs.UintSlice("uints", nil, "")
+	pfs.IPSlice("ips", nil, "")
+	pfs.IPNetSlice("networks", nil, "")
+	pfs.StringArray("args", nil, "")
+	pfs.StringSlice("names", []string{"alice", "bob"}, "")
+	pfs.StringToInt("counts", nil, "")
+	pfs.StringToInt64("sizes", nil, "")
+	pfs.StringToString("labels", map[string]string{"env": "dev"}, "")
+	pfs.Time("start", time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC), []string{time.RFC3339}, "")
+
+	var buf bytes.Buffer
+	gfs := goflag.NewFlagSet("destination", goflag.ContinueOnError)
+	gfs.SetOutput(&buf)
+	pfs.CopyToGoFlagSet(gfs)
+	gfs.PrintDefaults()
+
+	usage := buf.String()
+	if strings.Contains(usage, "panic") || strings.Contains(usage, "(default [])") {
+		t.Errorf("unexpected output in Go flag usage:\n%s", usage)
+	}
+	for _, want := range []string{"(default [alice,bob])", "(default [env=dev])", "(default 2025-01-01T00:00:00Z)"} {
+		if !strings.Contains(usage, want) {
+			t.Errorf("missing %q in Go flag usage", want)
+		}
 	}
 }

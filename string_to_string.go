@@ -74,6 +74,9 @@ func (s *stringToStringValue) Type() string {
 }
 
 func (s *stringToStringValue) String() string {
+	if s.value == nil {
+		return "[]"
+	}
 	keys := make([]string, 0, len(*s.value))
 	for k := range *s.value {
 		keys = append(keys, k)

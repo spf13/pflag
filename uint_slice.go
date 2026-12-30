@@ -44,6 +44,9 @@ func (s *uintSliceValue) Type() string {
 }
 
 func (s *uintSliceValue) String() string {
+	if s.value == nil {
+		return "[]"
+	}
 	out := make([]string, len(*s.value))
 	for i, d := range *s.value {
 		out[i] = fmt.Sprintf("%d", d)
