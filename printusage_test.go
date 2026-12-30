@@ -118,3 +118,16 @@ func TestPrintUsageNonASCIIAlignment(t *testing.T) {
 		t.Errorf("Expected \n%s \nActual \n%s", expectedOutputNonASCII, res)
 	}
 }
+
+// Of the 25 columns after the indent, 20 are used to find a break. The
+// remaining 22 runes fit on the last line with the extra 5 columns.
+func TestFlagUsagesWrappedNonASCII(t *testing.T) {
+	f := NewFlagSet("example", ContinueOnError)
+	f.Bool("files", false, "Вывести список файлов в текущей папке")
+	want := `      --files   Вывести список
+                файлов в текущей папке
+`
+	if got := f.FlagUsagesWrapped(41); got != want {
+		t.Errorf("FlagUsagesWrapped(41)\nwant:\n%q\ngot:\n%q", want, got)
+	}
+}
