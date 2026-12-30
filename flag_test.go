@@ -1920,3 +1920,26 @@ func TestFlagSetInitDefaultUsage(t *testing.T) {
 		t.Errorf("expected usage output to contain '--testflag', got %q", got)
 	}
 }
+
+func TestVisitSharedFlag(t *testing.T) {
+	shared := NewFlagSet("shared", ContinueOnError)
+	shared.String("profile", "", "")
+	for _, name := range []string{"first", "second"} {
+		cmd := NewFlagSet(name, ContinueOnError)
+		cmd.AddFlagSet(shared)
+		if err := cmd.Parse([]string{"--profile=default", "--profile=" + name}); err != nil {
+			t.Fatal(err)
+		}
+		if got := cmd.NFlag(); got != 1 {
+			t.Errorf("%s: NFlag() = %d, want 1", name, got)
+		}
+		for _, sorted := range []bool{true, false} {
+			cmd.SortFlags = sorted
+			var got []string
+			cmd.Visit(func(f *Flag) { got = append(got, f.Name+"="+f.Value.String()) })
+			if !reflect.DeepEqual(got, []string{"profile=" + name}) {
+				t.Errorf("%s: SortFlags=%t: Visit got %v, want [profile=%s]", name, sorted, got, name)
+			}
+		}
+	}
+}
