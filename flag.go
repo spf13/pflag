@@ -712,21 +712,38 @@ func wrapN(i, slop int, s string) (string, string) {
 		return s, ""
 	}
 
-	w := strings.LastIndexAny(s[:i], " \t\n")
-	if w <= 0 {
-		// No break in the first i bytes. Emit the over-wide word
+	// Count runes, but keep byte offsets for slicing. Stop at i+slop
+	// rather than scanning the remaining description on every line.
+	var width, space, newline int
+	for pos, r := range s {
+		width++
+		if width <= i {
+			switch r {
+			case ' ', '\t':
+				space = pos
+			case '\n':
+				newline = pos
+			}
+		}
+		if width == i+slop {
+			break
+		}
+	}
+	if width < i+slop {
+		return s, ""
+	}
+	if newline > 0 {
+		return s[:newline], s[newline+1:]
+	}
+	if space == 0 {
+		// No break in the first i runes. Emit the over-wide word
 		// alone and keep wrapping whatever follows.
-		next := strings.IndexAny(s, " \t\n")
-		if next <= 0 {
+		space = strings.IndexAny(s, " \t\n")
+		if space <= 0 {
 			return s, ""
 		}
-		return s[:next], s[next+1:]
 	}
-	nlPos := strings.LastIndex(s[:i], "\n")
-	if nlPos > 0 && nlPos < w {
-		return s[:nlPos], s[nlPos+1:]
-	}
-	return s[:w], s[w+1:]
+	return s[:space], s[space+1:]
 }
 
 // Wraps the string `s` to a maximum width `w` with leading indent
