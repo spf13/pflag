@@ -18,7 +18,17 @@ type stringToStringValue struct {
 func newStringToStringValue(val map[string]string, p *map[string]string) *stringToStringValue {
 	ssv := new(stringToStringValue)
 	ssv.value = p
-	*ssv.value = val
+	if val != nil {
+		// Copy the default map so Set does not mutate the caller's map. The
+		// internal map stays stable across updates so callers of
+		// GetStringToString retain a consistent view of the flag value.
+		*ssv.value = make(map[string]string, len(val))
+		for k, v := range val {
+			(*ssv.value)[k] = v
+		}
+	} else {
+		*ssv.value = nil
+	}
 	return ssv
 }
 
