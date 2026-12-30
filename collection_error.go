@@ -1,6 +1,7 @@
 package pflag
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 )
@@ -15,7 +16,7 @@ type collectionValueError struct {
 
 func (e *collectionValueError) Error() string {
 	hint := e.hint
-	if numErr, ok := e.cause.(*strconv.NumError); ok && numErr.Err == strconv.ErrRange { //nolint:errorlint // strconv returns *NumError directly; retain Go 1.12 compatibility.
+	if errors.Is(e.cause, strconv.ErrRange) {
 		hint = "is out of range"
 	}
 	return fmt.Sprintf("%q %s", e.value, hint)

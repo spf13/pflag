@@ -6,6 +6,7 @@ package pflag
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"io/ioutil"
@@ -495,7 +496,7 @@ func testParseWithUnknownFlags(f *FlagSet, t *testing.T, setUnknownFlags func(f 
 		"-u=unknown3Value",
 		"-p",
 		"unknown4Value",
-		"-q", //another unknown with bool value
+		"-q", // another unknown with bool value
 		"-y",
 		"ee",
 		"--unknown7=unknown7value",
@@ -1209,7 +1210,7 @@ func TestOutput(t *testing.T) {
 func TestChangingArgs(t *testing.T) {
 	ResetForTesting(func() { t.Fatal("bad parse") })
 	oldArgs := os.Args
-	defer func() { os.Args = oldArgs }()
+	t.Cleanup(func() { os.Args = oldArgs })
 	os.Args = []string{"cmd", "--before", "subcmd"}
 	before := Bool("before", false, "")
 	if err := GetCommandLine().Parse(os.Args[1:]); err != nil {
@@ -1250,7 +1251,7 @@ func TestHelp(t *testing.T) {
 	if err == nil {
 		t.Fatal("error expected")
 	}
-	if err != ErrHelp { //nolint:errorlint // not using errors.Is for compatibility with go1.12
+	if !errors.Is(err, ErrHelp) {
 		t.Fatal("expected ErrHelp; got ", err)
 	}
 	if !helpCalled {
