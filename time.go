@@ -49,7 +49,7 @@ func (d *timeValue) Type() string {
 }
 
 func (d *timeValue) String() string {
-	if d.Time.IsZero() {
+	if d.Time == nil || d.Time.IsZero() {
 		return ""
 	}
 	return d.Time.Format(time.RFC3339Nano)

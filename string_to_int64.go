@@ -51,6 +51,9 @@ func (s *stringToInt64Value) Type() string {
 }
 
 func (s *stringToInt64Value) String() string {
+	if s.value == nil {
+		return "[]"
+	}
 	var buf bytes.Buffer
 	i := 0
 	for k, v := range *s.value {

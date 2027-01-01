@@ -46,6 +46,9 @@ func (s *stringArrayValue) Type() string {
 }
 
 func (s *stringArrayValue) String() string {
+	if s.value == nil {
+		return "[]"
+	}
 	str, _ := writeAsCSV(*s.value)
 	return "[" + str + "]"
 }
