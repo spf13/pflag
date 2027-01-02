@@ -34,6 +34,20 @@ func readAsCSV(val string) ([]string, error) {
 }
 
 func writeAsCSV(vals []string) (string, error) {
+	// Join plain fields directly. Let encoding/csv handle leading whitespace
+	// (including Unicode), the special \. field, and CSV delimiters.
+	for _, field := range vals {
+		if field == "" {
+			continue
+		}
+		if field[0] <= ' ' || field[0] >= 0x80 || field == `\.` || strings.ContainsAny(field, ",\"\r\n") {
+			return writeQuotedCSV(vals)
+		}
+	}
+	return strings.Join(vals, ","), nil
+}
+
+func writeQuotedCSV(vals []string) (string, error) {
 	b := &bytes.Buffer{}
 	w := csv.NewWriter(b)
 	err := w.Write(vals)
