@@ -59,7 +59,7 @@ func (d *timeValue) String() string {
 func (f *FlagSet) GetTime(name string) (time.Time, error) {
 	flag := f.Lookup(name)
 	if flag == nil {
-		err := fmt.Errorf("flag accessed but not defined: %s", name)
+		err := &NotExistError{name: name, messageType: flagNotExistMessage}
 		return time.Time{}, err
 	}
 
