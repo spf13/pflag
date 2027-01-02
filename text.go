@@ -51,7 +51,7 @@ func (v textValue) Type() string {
 func (f *FlagSet) GetText(name string, out encoding.TextUnmarshaler) error {
 	flag := f.Lookup(name)
 	if flag == nil {
-		return fmt.Errorf("flag accessed but not defined: %s", name)
+		return &NotExistError{name: name, messageType: flagNotExistMessage}
 	}
 	if flag.Value.Type() != reflect.TypeOf(out).String() {
 		return fmt.Errorf("trying to get %s value of flag of type %s", reflect.TypeOf(out).String(), flag.Value.Type())

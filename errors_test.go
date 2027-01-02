@@ -19,6 +19,26 @@ func TestNotExistError(t *testing.T) {
 	}
 }
 
+func TestMissingTimeAndTextFlags(t *testing.T) {
+	f := NewFlagSet("test", ContinueOnError)
+	_, timeErr := f.GetTime("missing")
+	textErr := f.GetText("missing", new(textString))
+
+	for getter, err := range map[string]error{"GetTime": timeErr, "GetText": textErr} {
+		missing, ok := err.(*NotExistError) //nolint:errorlint // Go 1.12 lacks errors.As.
+		if !ok {
+			t.Errorf("%s: expected *NotExistError, got %T", getter, err)
+			continue
+		}
+		if got := missing.GetSpecifiedName(); got != "missing" {
+			t.Errorf("%s: expected flag name %q, got %q", getter, "missing", got)
+		}
+		if got, want := err.Error(), `flag "missing" does not exist`; got != want {
+			t.Errorf("%s: expected %q, got %q", getter, want, got)
+		}
+	}
+}
+
 func TestValueRequiredError(t *testing.T) {
 	err := &ValueRequiredError{
 		flag:                &Flag{},
