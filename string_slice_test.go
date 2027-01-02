@@ -5,6 +5,8 @@
 package pflag
 
 import (
+	"bytes"
+	"encoding/csv"
 	"fmt"
 	"reflect"
 	"strings"
@@ -344,6 +346,57 @@ func BenchmarkStringSliceParse(b *testing.B) {
 				if err := f.Parse(args); (err != nil) != tc.wantErr {
 					b.Fatalf("unexpected Parse result: %v", err)
 				}
+			}
+		})
+	}
+}
+
+func TestWriteAsCSV(t *testing.T) {
+	for _, fields := range [][]string{
+		nil,
+		{""},
+		{"", "api", "", "worker", ""},
+		{"a b", "db "},
+		{"a,b", "c"},
+		{"a\"b"},
+		{"line\nbreak"},
+		{"line\rbreak"},
+		{"api", " worker"},
+		{"\tworker"},
+		{"\u00a0worker"},
+		{`\.`},
+		{"東京", "café"},
+	} {
+		var buf bytes.Buffer
+		w := csv.NewWriter(&buf)
+		if err := w.Write(fields); err != nil {
+			t.Fatal(err)
+		}
+		w.Flush()
+		want := strings.TrimSuffix(buf.String(), "\n")
+		got, err := writeAsCSV(fields)
+		if err != nil || got != want {
+			t.Errorf("writeAsCSV(%q) = %q, %v; want %q, nil", fields, got, err, want)
+		}
+	}
+}
+
+func BenchmarkStringSliceString(b *testing.B) {
+	for _, tc := range []struct {
+		name   string
+		fields []string
+	}{
+		{"Empty", nil},
+		{"Single", []string{"api"}},
+		{"Plain", []string{"api", "worker", "db"}},
+		{"Quoted", []string{"api,worker", "db"}},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			var ss []string
+			v := newStringSliceValue(tc.fields, &ss)
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				_ = v.String()
 			}
 		})
 	}
