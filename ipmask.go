@@ -1,9 +1,9 @@
 package pflag
 
 import (
+	"encoding/hex"
 	"fmt"
 	"net"
-	"strconv"
 )
 
 // -- net.IPMask value
@@ -28,36 +28,20 @@ func (i *ipMaskValue) Type() string {
 	return "ipMask"
 }
 
-// ParseIPv4Mask written in IP form (e.g. 255.255.255.0).
-// This function should really belong to the net package.
+// ParseIPv4Mask parses an IPv4 mask in IP notation (e.g. 255.255.255.0)
+// or as eight hexadecimal digits (e.g. ffffff00), as returned by net.IPMask.String.
 func ParseIPv4Mask(s string) net.IPMask {
-	mask := net.ParseIP(s)
-	if mask == nil {
-		if len(s) != 8 {
-			return nil
-		}
-		// net.IPMask.String() actually outputs things like ffffff00
-		// so write a horrible parser for that as well  :-(
-		m := []int{}
-		for i := 0; i < 4; i++ {
-			b := "0x" + s[2*i:2*i+2]
-			d, err := strconv.ParseInt(b, 0, 0)
-			if err != nil {
-				return nil
-			}
-			m = append(m, int(d))
-		}
-		s := fmt.Sprintf("%d.%d.%d.%d", m[0], m[1], m[2], m[3])
-		mask = net.ParseIP(s)
-		if mask == nil {
-			return nil
-		}
+	if ip := net.ParseIP(s); ip != nil {
+		return net.IPMask(ip.To4())
 	}
-	mask = mask.To4()
-	if mask == nil {
+	if len(s) != 2*net.IPv4len {
 		return nil
 	}
-	return net.IPv4Mask(mask[0], mask[1], mask[2], mask[3])
+	mask, err := hex.DecodeString(s)
+	if err != nil {
+		return nil
+	}
+	return mask
 }
 
 // GetIPv4Mask returns the net.IPMask value of a flag with the given name.
